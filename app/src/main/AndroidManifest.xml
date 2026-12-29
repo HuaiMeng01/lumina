@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Android 16（API 36）原生实况通知（Live Updates）所需的普通权限，低版本自动忽略 -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
@@ -33,6 +34,17 @@
         <receiver
             android:name=".data.LiveNotificationActionReceiver"
             android:exported="false" />
+
+        <!-- 应用内更新：只暴露 cache/updates 下的安装包给系统安装器 -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
         <!-- 关闭 vivo OriginOS 深色模式对系统应用的强制反色（Miuix 官方建议） -->
         <meta-data

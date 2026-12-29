@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +34,8 @@ import com.lumina.chat.core.designsystem.component.LuminaHeroDetailPage
 import com.lumina.chat.core.designsystem.component.LuminaHeroWordmark
 import com.lumina.chat.core.designsystem.component.LuminaListRow
 import com.lumina.chat.core.designsystem.token.LuminaTokens
+import com.lumina.chat.data.AppGraph
+import com.lumina.chat.data.update.UpdateState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -98,6 +101,22 @@ fun AppDetailScreen(
     val engine = SettingsCatalog.item(SettingsCatalog.ID_APP_UI_ENGINE).summary
     val minSystem = SettingsCatalog.item(SettingsCatalog.ID_APP_MIN_SYSTEM).summary
     val buildType = if (BuildConfig.DEBUG) "Debug" else "Release"
+    val updateState by AppGraph.updateManager.state.collectAsState()
+    val updateSupported = !BuildConfig.DEBUG
+    val updateBusy = updateState is UpdateState.Checking || updateState is UpdateState.Downloading
+    val updateRowValue = when (val state = updateState) {
+        UpdateState.Idle -> "检查"
+        UpdateState.Checking -> "检查中"
+        is UpdateState.Available -> "有新版本"
+        is UpdateState.Downloading -> if (state.progress >= 0f) {
+            "${(state.progress * 100).toInt()}%"
+        } else {
+            "下载中"
+        }
+        is UpdateState.Ready -> "待安装"
+        UpdateState.UpToDate -> "已是最新"
+        is UpdateState.Failed -> "重试"
+    }
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     LuminaHeroDetailPage(
@@ -155,6 +174,18 @@ fun AppDetailScreen(
                         value = "$version · $buildType",
                         showChevron = false,
                     )
+                    if (updateSupported) {
+                        LuminaListRow(
+                            title = "检查更新",
+                            value = updateRowValue,
+                            showChevron = !updateBusy,
+                            onClick = if (updateBusy) {
+                                null
+                            } else {
+                                { AppGraph.updateManager.onManualCheckClicked() }
+                            },
+                        )
+                    }
                     LuminaListRow(
                         title = "UI 引擎",
                         value = engine,

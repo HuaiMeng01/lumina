@@ -5,6 +5,7 @@
 - 应用个性化：外观 / 材质与色彩 / 交互三个分区；支持**自动切换深色模式**（跟随系统深浅色）、**预测性返回**（系统边缘返回手势跟手预览上一页，松手完成、取消回弹）与**触感反馈**（点击、开关切换、底部导航滑动刻度、长按）；所有个性化选项经 `AppearanceRepository` 持久化到 SharedPreferences `lumina_appearance`，重启后保持。
 - MCP 工具调用：设置首页新增「MCP 服务」，支持多服务器管理、连接诊断、启用开关与「保存并连接」；对话最多连续 5 轮工具调用，系统提示词注入工具清单，工具结果实时回传模型继续作答；聊天页在 AI 气泡内展示可展开的工具调用卡片，并随消息持久化。
 - 主动消息：在「设置 › 主动消息」中开启后，按随机间隔向选中的会话发送消息（不调用 MCP）；支持独立通知渠道、未读红点、免打扰时段、每日上限、立即试一次、发送记录与清空记录。
+- 应用更新：打开应用时静默检查 Gitee Release 最新正式版，也可在「应用详情 › 检查更新」手动检查；发现新版本后可应用内下载 APK 并交由系统安装。
 - 包名：`com.lumina.chat`（debug 后缀 `.debug`）
 - 最低系统：Android 13（API 33，`miuix-blur` 的 AGSL 渐进模糊依赖 API 33 `RuntimeShader`）
 - 目标系统：API 35，编译 SDK 37.2
@@ -278,6 +279,13 @@ object AppGraph {
 - **入口与设置**：设置首页「对话体验」组新增「主动消息」（动态值已开启 / 已关闭）→ `ProactiveSettingsScreen`：总开关（显示下次触发时间或已暂停）、会话选择（用户自行勾选需要开启的会话，显示未读红点）、发送频率（`LuminaDropdownPopup`）、免打扰时段、新消息通知开关、通知权限（区分运行时权限 / 系统总开关 / 渠道禁用，运行时权限已授予后直接跳系统设置）、省电策略、立即试一次、发送记录与清空记录；所有设置项均已注册进 `SettingsCatalog`，支持全局搜索。
 - **调度与生成**：`ProactivePlanner` 按频率生成随机间隔；`ProactiveScheduler` 使用 WorkManager 链式单次任务，避免常驻；`ProactiveMessageWorker` 触发 `ProactiveRunner`，校验总开关、至少一个已选会话、免打扰时段与每日上限后，通过 `ChatEngine.generateProactiveReply` 注入角色、时间与会话记忆生成一条简短消息；不调用 MCP，成功后写入原会话并更新消息页未读红点；`ProactiveNotifier` 使用独立通知渠道，`ProactiveMessageRepository` 持久化设置与最近发送记录。
 - **立即试一次**：仍要求总开关开启且至少选择一个会话，跳过随机间隔、免打扰与每日上限，但仍检查模型配置、会话是否正在生成、应用前后台与通知权限；生成期间用户修改频率时，后续随机间隔采用最新设置。
+
+### 4.9 应用更新
+
+- **版本源**：`UpdateManager` 请求 Gitee Releases API `GET /api/v5/repos/huaimenga/lumina/releases?per_page=20`，跳过预发布版本，按版本号选出最新正式版，并读取 `.apk` 附件的 `browser_download_url` 与 `body` 更新说明。
+- **触发方式**：`MainActivity.onCreate` 调用 `autoCheck()` 静默检查一次，仅发现新版本时弹出更新弹窗；「设置 › 应用详情 › 检查更新」可手动检查并展示检查中 / 有新版本 / 下载进度 / 待安装 / 已是最新 / 重试状态。
+- **下载与安装**：使用 OkHttp 下载到 `cacheDir/updates/`，下载完成先校验 APK 包名与当前应用一致，再经 `FileProvider` 交给系统安装器；首次需在系统设置中允许「安装未知应用」，返回后继续安装。更新只在 Release 包启用，Debug 包与 Release 包 applicationId 不同，不能互相覆盖安装。
+- **发布约定**：Release tag 使用 `vX.Y.Z`，APK 作为附件上传；新版本 APK 需沿用同一 release 签名证书，并递增 `versionCode` 与 `versionName`。
 
 ---
 

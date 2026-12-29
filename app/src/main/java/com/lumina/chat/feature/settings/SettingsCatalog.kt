@@ -215,7 +215,7 @@ object SettingsCatalog {
             page = SettingsPage.Main,
             title = "应用详情",
             summary = "版本与基础信息",
-            keywords = listOf("关于", "版本", "更新", "包名", "引擎", "miuix", "about", "version", "info"),
+            keywords = listOf("关于", "版本", "更新", "检查更新", "升级", "新版本", "包名", "引擎", "miuix", "about", "version", "info"),
             icon = MiuixIcons.Info,
             iconTint = LuminaTokens.Tint.Gray,
             targetPage = SettingsPage.AppDetail,

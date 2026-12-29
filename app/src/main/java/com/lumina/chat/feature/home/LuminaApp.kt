@@ -61,6 +61,7 @@ import com.lumina.chat.feature.settings.ProfileScreen
 import com.lumina.chat.feature.settings.RolePromptsScreen
 import com.lumina.chat.feature.settings.SettingsPage
 import com.lumina.chat.feature.settings.SettingsScreen
+import com.lumina.chat.feature.update.UpdateDialogHost
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -464,6 +465,17 @@ fun LuminaApp(
                         )
                     }
                 }
+
+                val updateBackdrop = when (destination) {
+                    is AppDestination.Chat -> chatBackdrop
+                    is AppDestination.SettingsSub -> settingsSubBackdrop
+                    is AppDestination.Tab -> if (destination.tab == AppTab.Messages.ordinal) {
+                        messagesBackdrop
+                    } else {
+                        settingsBackdrop
+                    }
+                }
+                UpdateDialogHost(backdrop = updateBackdrop)
             }
         }
     }

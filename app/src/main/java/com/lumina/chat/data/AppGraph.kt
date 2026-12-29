@@ -7,6 +7,7 @@ import com.lumina.chat.data.proactive.ProactiveMessageRepository
 import com.lumina.chat.data.proactive.ProactiveNotifier
 import com.lumina.chat.data.proactive.ProactiveRunner
 import com.lumina.chat.data.proactive.ProactiveScheduler
+import com.lumina.chat.data.update.UpdateManager
 
 /**
  * 极简手动依赖图。
@@ -41,6 +42,8 @@ object AppGraph {
     private var _proactiveScheduler: ProactiveScheduler? = null
     @Volatile
     private var _proactiveRunner: ProactiveRunner? = null
+    @Volatile
+    private var _updateManager: UpdateManager? = null
     @Volatile
     private var _appForeground: Boolean = false
 
@@ -82,6 +85,9 @@ object AppGraph {
 
     val proactiveRunner: ProactiveRunner
         get() = checkNotNull(_proactiveRunner) { "AppGraph 尚未初始化：请先调用 AppGraph.init(context)" }
+
+    val updateManager: UpdateManager
+        get() = checkNotNull(_updateManager) { "AppGraph 尚未初始化：请先调用 AppGraph.init(context)" }
 
     val aiService: AiService by lazy { OpenAiCompatibleService() }
 
@@ -164,6 +170,9 @@ object AppGraph {
                 notifier = proactiveNotifier,
                 isAppInForeground = ::isAppInForeground,
             )
+        }
+        if (_updateManager == null) {
+            _updateManager = UpdateManager(appContext)
         }
     }
 }

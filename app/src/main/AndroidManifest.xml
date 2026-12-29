@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Android 16（API 36）原生实况通知（Live Updates）所需的普通权限，低版本自动忽略 -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+
+    <application
+        android:name=".LuminaApplication"
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:enableOnBackInvokedCallback="true"
+        android:usesCleartextTraffic="true"
+        android:theme="@style/Theme.Lumina">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.Lumina">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 实况通知操作按钮：停止生成 / 结束测试，仅应用内部 PendingIntent 可触发 -->
+        <receiver
+            android:name=".data.LiveNotificationActionReceiver"
+            android:exported="false" />
+
+        <!-- 关闭 vivo OriginOS 深色模式对系统应用的强制反色（Miuix 官方建议） -->
+        <meta-data
+            android:name="android.vivo_nightmode_support"
+            android:value="false" />
+    </application>
+
+</manifest>

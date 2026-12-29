@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 玻璃球体：外层柔光 -->
+    <path
+        android:fillColor="#40FFFFFF"
+        android:pathData="M54,26a28,28 0,1 0,0.1 0z" />
+    <!-- 球体主体 -->
+    <path
+        android:fillColor="#CCFFFFFF"
+        android:pathData="M54,32a22,22 0,1 0,0.1 0z" />
+    <!-- 高光 -->
+    <path
+        android:fillColor="#F2FFFFFF"
+        android:pathData="M46,40a8,8 0,1 0,0.1 0z" />
+    <!-- 内芯：AI 光点 -->
+    <path
+        android:fillColor="#FF6C8DFF"
+        android:pathData="M54,46a8,8 0,1 0,0.1 0z" />
+    <path
+        android:fillColor="#99FFFFFF"
+        android:pathData="M51,48a2.2,2.2 0,1 0,0.1 0z" />
+</vector>

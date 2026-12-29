@@ -1,0 +1,560 @@
+package com.lumina.chat.feature.settings
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.lumina.chat.BuildConfig
+import com.lumina.chat.core.designsystem.token.LuminaTokens
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Create
+import top.yukonga.miuix.kmp.icon.extended.Info
+import top.yukonga.miuix.kmp.icon.extended.Link
+import top.yukonga.miuix.kmp.icon.extended.Lock
+import top.yukonga.miuix.kmp.icon.extended.Messages
+import top.yukonga.miuix.kmp.icon.extended.Theme
+import top.yukonga.miuix.kmp.icon.extended.Update
+
+/**
+ * 设置页面（含二级页）。
+ * [title] / [subtitle] 同时用于 GlassPage 顶栏和搜索结果里的「归属路径」。
+ */
+enum class SettingsPage(val title: String, val subtitle: String) {
+    Main("设置", ""),
+    Profile("我的信息", "头像、昵称与账号资料"),
+    Personalization("应用个性化", "主题、材质、交互与触感"),
+    ModelService("模型服务", "服务商、模型与连接测试"),
+    McpServers("MCP 服务", "连接服务器并管理工具"),
+    RolePrompts("角色提示词", "管理角色扮演提示词"),
+    Chat("对话设置", "回复方式与消息存储"),
+    Proactive("主动消息", "随机时间主动发消息"),
+    LiveNotification("实况通知", "回复进度与系统权限"),
+    AppDetail("应用详情", "版本与基础信息"),
+}
+
+/**
+ * 一个设置项（既是页面上的行，也是搜索索引里的一条记录）。
+ *
+ * @param id 全局唯一；页面与搜索都通过这个 id 取标题与说明，避免文案两处漂移
+ * @param page 该项属于哪个设置页面；主页面入口通过 [targetPage] 指向二级页
+ * @param title 行标题 / 控件标题
+ * @param summary 副标题 / 说明；同时参与搜索
+ * @param keywords 同义词、英文名、旧称等补充搜索词（例如「深色」要能搜到「主题模式」）
+ * @param icon / [iconTint] 主页面入口行左侧的彩色图标底板
+ * @param targetPage 非空表示在主页面点击后进入该页
+ */
+data class SettingItem(
+    val id: String,
+    val page: SettingsPage,
+    val title: String,
+    val summary: String = "",
+    val keywords: List<String> = emptyList(),
+    val icon: ImageVector? = null,
+    val iconTint: Color = LuminaTokens.Tint.Gray,
+    val targetPage: SettingsPage? = null,
+)
+
+/** 设置首页的一组卡片；[title] 为空时就是 HyperOS 那种无标题分组卡片 */
+data class SettingsSection(
+    val title: String? = null,
+    val itemIds: List<String>,
+)
+
+/**
+ * 设置总目录（单一数据源）。
+ *
+ * 约定：**以后新增任何设置项，都必须先在 [items] 里注册**，页面标题/说明也从这里取，
+ * 首页分组在 [sections] 中引用 id。因为 [search] 直接遍历 [items] 做匹配，
+ * 新增项只要注册进目录就天然可被搜索，不需要再单独维护一份搜索列表。
+ */
+object SettingsCatalog {
+
+    // ---- 主页面入口 ----
+    const val ID_PROFILE = "profile.account"
+    const val ID_PERSONALIZATION = "personalization.entry"
+    const val ID_MODEL_SERVICE = "modelService.entry"
+    const val ID_MCP_SERVERS = "mcp.entry"
+    const val ID_ROLE_PROMPTS = "rolePrompts.entry"
+    const val ID_CHAT = "chat.entry"
+    const val ID_PROACTIVE = "proactive.entry"
+    const val ID_LIVE_NOTIFICATION = "liveNotification.entry"
+    const val ID_APP_DETAIL = "appDetail.entry"
+
+    // ---- 个人资料（我的信息） ----
+    const val ID_PROFILE_AVATAR = "profile.avatar"
+    const val ID_PROFILE_NICKNAME = "profile.nickname"
+    const val ID_PROFILE_EMAIL = "profile.email"
+    const val ID_PROFILE_GENDER = "profile.gender"
+    const val ID_PROFILE_COUNTRY = "profile.country"
+
+    // ---- 应用个性化 ----
+    const val ID_THEME_MODE = "personalization.themeMode"
+    const val ID_AUTO_DARK = "personalization.autoDarkMode"
+    const val ID_ADVANCED_MATERIAL = "personalization.advancedMaterial"
+    const val ID_MATERIAL_STYLE = "personalization.materialStyle"
+    const val ID_DYNAMIC_COLOR = "personalization.dynamicColor"
+    const val ID_PREDICTIVE_BACK = "personalization.predictiveBack"
+    const val ID_HAPTIC_FEEDBACK = "personalization.hapticFeedback"
+
+    // ---- 模型服务 ----
+    const val ID_CHAT_PROVIDER = "chat.provider"
+    const val ID_CHAT_BASE_URL = "chat.baseUrl"
+    const val ID_CHAT_API_KEY = "chat.apiKey"
+    const val ID_CHAT_MODEL = "chat.model"
+    const val ID_CHAT_VISION_REUSE = "chat.visionReuse"
+    const val ID_CHAT_VISION_MODEL = "chat.visionModel"
+    const val ID_CHAT_TEST = "chat.test"
+    // ---- 对话设置 ----
+    const val ID_CHAT_SEGMENT = "chat.segment"
+    const val ID_CHAT_TIME_AWARENESS = "chat.timeAwareness"
+    const val ID_CHAT_STORAGE = "chat.storage"
+
+    // ---- 主动消息 ----
+    const val ID_PROACTIVE_ENABLED = "proactive.enabled"
+    const val ID_PROACTIVE_SESSIONS = "proactive.sessions"
+    const val ID_PROACTIVE_FREQUENCY = "proactive.frequency"
+    const val ID_PROACTIVE_QUIET = "proactive.quiet"
+    const val ID_PROACTIVE_NOTIFY = "proactive.notify"
+    const val ID_PROACTIVE_PERMISSION = "proactive.permission"
+    const val ID_PROACTIVE_BATTERY = "proactive.battery"
+    const val ID_PROACTIVE_TEST = "proactive.test"
+    const val ID_PROACTIVE_LOGS = "proactive.logs"
+
+    // ---- 实况通知 ----
+    const val ID_LIVE_ENABLED = "liveNotification.enabled"
+    const val ID_LIVE_PERMISSION = "liveNotification.permission"
+    const val ID_LIVE_PROMOTION = "liveNotification.promotion"
+    const val ID_LIVE_TEST = "liveNotification.test"
+
+    // ---- 应用详情 ----
+    const val ID_APP_VERSION = "appDetail.version"
+    const val ID_APP_PACKAGE = "appDetail.package"
+    const val ID_APP_UI_ENGINE = "appDetail.uiEngine"
+    const val ID_APP_MIN_SYSTEM = "appDetail.minSystem"
+
+    val items: List<SettingItem> = listOf(
+        // ---------- 主页面 ----------
+        SettingItem(
+            id = ID_PROFILE,
+            page = SettingsPage.Main,
+            title = "我的信息",
+            summary = "头像、昵称、邮箱、性别与国家",
+            keywords = listOf("账号", "个人资料", "头像", "昵称", "邮箱", "性别", "国家", "地区", "profile", "account", "avatar", "name", "email", "gender", "country"),
+            targetPage = SettingsPage.Profile,
+        ),
+        SettingItem(
+            id = ID_PERSONALIZATION,
+            page = SettingsPage.Main,
+            title = "应用个性化",
+            summary = "主题、材质、交互与触感",
+            keywords = listOf("主题", "深色", "浅色", "暗色", "夜间", "外观", "配色", "颜色", "自动切换", "跟随系统", "动态取色", "莫奈", "monet", "高级材质", "材质风格", "柔光玻璃", "轻柔透砂", "模糊", "玻璃", "预测性返回", "触感", "振动", "theme", "dark", "light", "appearance", "material", "predictive back", "haptic"),
+            icon = MiuixIcons.Theme,
+            iconTint = LuminaTokens.Tint.Purple,
+            targetPage = SettingsPage.Personalization,
+        ),
+        SettingItem(
+            id = ID_MODEL_SERVICE,
+            page = SettingsPage.Main,
+            title = "模型服务",
+            summary = "服务商、模型与连接测试",
+            keywords = listOf("模型", "服务商", "供应商", "接口", "AI", "api", "key", "api key", "deepseek", "硅基流动", "siliconflow", "mimo", "小米", "openai", "自定义", "测试连接", "视图模型", "识图", "model", "provider", "service", "vision"),
+            icon = MiuixIcons.Lock,
+            iconTint = LuminaTokens.Tint.Teal,
+            targetPage = SettingsPage.ModelService,
+        ),
+        SettingItem(
+            id = ID_MCP_SERVERS,
+            page = SettingsPage.Main,
+            title = "MCP 服务",
+            summary = "为对话连接可用的工具",
+            keywords = listOf("mcp", "MCP", "服务器", "服务端", "工具", "工具调用", "函数调用", "streamable http", "http", "局域网", "鉴权", "server", "tool", "tools", "function", "link"),
+            icon = MiuixIcons.Link,
+            iconTint = LuminaTokens.Tint.Teal,
+            targetPage = SettingsPage.McpServers,
+        ),
+        SettingItem(
+            id = ID_ROLE_PROMPTS,
+            page = SettingsPage.Main,
+            title = "角色提示词",
+            summary = "创建角色并用于新对话",
+            keywords = listOf("角色", "扮演", "人设", "提示词", "系统提示词", "角色扮演", "prompt", "roleplay", "role", "persona", "角色卡"),
+            icon = MiuixIcons.Create,
+            iconTint = LuminaTokens.Tint.Orange,
+            targetPage = SettingsPage.RolePrompts,
+        ),
+        SettingItem(
+            id = ID_CHAT,
+            page = SettingsPage.Main,
+            title = "对话设置",
+            summary = "分段回复、时间感知与消息存储",
+            keywords = listOf("聊天", "对话", "回复", "流式", "分段回复", "分段发送", "时间", "时间感知", "当前时间", "系统时间", "日期", "星期", "存储", "消息", "图片", "照片", "chat", "segment", "time", "clock", "date", "storage"),
+            icon = MiuixIcons.Messages,
+            iconTint = LuminaTokens.Tint.Blue,
+            targetPage = SettingsPage.Chat,
+        ),
+        SettingItem(
+            id = ID_PROACTIVE,
+            page = SettingsPage.Main,
+            title = "主动消息",
+            summary = "随机时间给指定会话发消息",
+            keywords = listOf("主动", "主动消息", "问候", "随机", "定时", "提醒", "消息", "通知", "proactive", "message", "notification"),
+            icon = MiuixIcons.Messages,
+            iconTint = LuminaTokens.Tint.Purple,
+            targetPage = SettingsPage.Proactive,
+        ),
+        SettingItem(
+            id = ID_LIVE_NOTIFICATION,
+            page = SettingsPage.Main,
+            title = "实况通知",
+            summary = "回复进度与权限",
+            keywords = listOf("实况", "实况通知", "实时更新", "实时活动", "通知", "状态栏", "胶囊", "锁屏", "灵动", "live update", "live updates", "notification", "progress", "promoted", "ongoing"),
+            icon = MiuixIcons.Update,
+            iconTint = LuminaTokens.Tint.Green,
+            targetPage = SettingsPage.LiveNotification,
+        ),
+        SettingItem(
+            id = ID_APP_DETAIL,
+            page = SettingsPage.Main,
+            title = "应用详情",
+            summary = "版本与基础信息",
+            keywords = listOf("关于", "版本", "更新", "包名", "引擎", "miuix", "about", "version", "info"),
+            icon = MiuixIcons.Info,
+            iconTint = LuminaTokens.Tint.Gray,
+            targetPage = SettingsPage.AppDetail,
+        ),
+
+        // ---------- 我的信息 ----------
+        SettingItem(
+            id = ID_PROFILE_AVATAR,
+            page = SettingsPage.Profile,
+            title = "头像",
+            summary = "从相册选择图片，或使用默认头像",
+            keywords = listOf("头像", "照片", "图片", "相册", "更换", "avatar", "photo", "picture"),
+        ),
+        SettingItem(
+            id = ID_PROFILE_NICKNAME,
+            page = SettingsPage.Profile,
+            title = "昵称",
+            summary = "最多 16 个字符",
+            keywords = listOf("昵称", "名字", "改名", "用户名", "nickname", "name"),
+        ),
+        SettingItem(
+            id = ID_PROFILE_EMAIL,
+            page = SettingsPage.Profile,
+            title = "邮箱",
+            summary = "账号联系邮箱",
+            keywords = listOf("邮箱", "邮件", "电子邮箱", "email", "mail"),
+        ),
+        SettingItem(
+            id = ID_PROFILE_GENDER,
+            page = SettingsPage.Profile,
+            title = "性别",
+            summary = "男、女或保密",
+            keywords = listOf("性别", "男女", "gender", "sex"),
+        ),
+        SettingItem(
+            id = ID_PROFILE_COUNTRY,
+            page = SettingsPage.Profile,
+            title = "国家或地区",
+            summary = "账号所属国家或地区",
+            keywords = listOf("国家", "地区", "国家或地区", "所在地", "country", "region"),
+        ),
+
+        // ---------- 应用个性化 ----------
+        SettingItem(
+            id = ID_THEME_MODE,
+            page = SettingsPage.Personalization,
+            title = "主题模式",
+            summary = "选择浅色或深色",
+            keywords = listOf("主题", "主题模式", "模式", "浅色", "浅色模式", "深色", "深色模式", "暗色", "夜间", "外观", "theme", "mode", "dark", "light"),
+        ),
+        SettingItem(
+            id = ID_AUTO_DARK,
+            page = SettingsPage.Personalization,
+            title = "自动切换深色模式",
+            summary = "跟随系统深浅色自动切换",
+            keywords = listOf("自动切换", "自动深色", "跟随系统", "深色", "浅色", "夜间", "系统", "自动", "auto", "system", "dark", "theme"),
+        ),
+        SettingItem(
+            id = ID_ADVANCED_MATERIAL,
+            page = SettingsPage.Personalization,
+            title = "高级材质",
+            summary = "为界面启用模糊与玻璃效果",
+            keywords = listOf("高级材质", "材质", "模糊", "玻璃", "渲染", "磨砂", "透砂", "柔光玻璃", "玻璃效果", "material", "glass", "blur", "effect"),
+        ),
+        SettingItem(
+            id = ID_MATERIAL_STYLE,
+            page = SettingsPage.Personalization,
+            title = "材质风格",
+            summary = "柔光玻璃或轻柔透砂",
+            keywords = listOf("材质风格", "材质", "风格", "柔光玻璃", "柔光", "玻璃", "轻柔透砂", "透砂", "磨砂", "毛玻璃", "material", "style", "glass", "frost"),
+        ),
+        SettingItem(
+            id = ID_DYNAMIC_COLOR,
+            page = SettingsPage.Personalization,
+            title = "动态取色",
+            summary = "启用莫奈配色",
+            keywords = listOf("动态取色", "莫奈", "monet", "取色", "配色", "主题色", "种子色", "品牌色", "颜色", "color"),
+        ),
+        SettingItem(
+            id = ID_PREDICTIVE_BACK,
+            page = SettingsPage.Personalization,
+            title = "预测性返回",
+            summary = "返回手势预览上一页",
+            keywords = listOf("预测性返回", "返回手势", "手势返回", "返回动画", "边缘返回", "predictive back", "back", "gesture"),
+        ),
+        SettingItem(
+            id = ID_HAPTIC_FEEDBACK,
+            page = SettingsPage.Personalization,
+            title = "触感反馈",
+            summary = "点击与切换时轻微振动",
+            keywords = listOf("触感", "触感反馈", "振动", "震动", "反馈", "haptic", "vibrate", "feedback"),
+        ),
+
+        // ---------- 模型服务 ----------
+        SettingItem(
+            id = ID_CHAT_PROVIDER,
+            page = SettingsPage.ModelService,
+            title = "服务商",
+            summary = "DeepSeek、硅基流动、小米 MiMo 或自定义",
+            keywords = listOf("服务商", "供应商", "接口", "deepseek", "硅基流动", "siliconflow", "mimo", "小米", "openai", "自定义", "provider"),
+        ),
+        SettingItem(
+            id = ID_CHAT_BASE_URL,
+            page = SettingsPage.ModelService,
+            title = "API 地址",
+            summary = "模型服务的接口地址",
+            keywords = listOf("api 地址", "接口地址", "base url", "url", "endpoint", "地址"),
+        ),
+        SettingItem(
+            id = ID_CHAT_API_KEY,
+            page = SettingsPage.ModelService,
+            title = "API Key",
+            summary = "加密保存在本机",
+            keywords = listOf("api key", "apikey", "密钥", "key", "token", "加密", "密文"),
+        ),
+        SettingItem(
+            id = ID_CHAT_MODEL,
+            page = SettingsPage.ModelService,
+            title = "主模型",
+            summary = "文字对话使用的模型",
+            keywords = listOf("模型", "主模型", "AI", "模型名称", "model", "deepseek-chat", "deepseek-v3", "chat"),
+        ),
+        SettingItem(
+            id = ID_CHAT_VISION_REUSE,
+            page = SettingsPage.ModelService,
+            title = "沿用主模型",
+            summary = "识图时沿用主模型",
+            keywords = listOf("视图模型", "识图", "图片", "照片", "沿用", "主模型", "vision", "reuse"),
+        ),
+        SettingItem(
+            id = ID_CHAT_VISION_MODEL,
+            page = SettingsPage.ModelService,
+            title = "视图模型",
+            summary = "识图时使用的模型",
+            keywords = listOf("视图模型", "视觉模型", "识图", "图片", "照片", "多模态", "vision", "vl", "multimodal"),
+        ),
+        SettingItem(
+            id = ID_CHAT_TEST,
+            page = SettingsPage.ModelService,
+            title = "测试连接",
+            summary = "验证地址、Key 与模型",
+            keywords = listOf("测试", "测试连接", "连通性", "连接", "test", "connection"),
+        ),
+        SettingItem(
+            id = ID_CHAT_SEGMENT,
+            page = SettingsPage.Chat,
+            title = "分段回复",
+            summary = "长回复分段逐条发送",
+            keywords = listOf("分段", "分段回复", "分段发送", "拆分", "多条", "微信", "segment", "split"),
+        ),
+        SettingItem(
+            id = ID_CHAT_TIME_AWARENESS,
+            page = SettingsPage.Chat,
+            title = "时间感知",
+            summary = "让 AI 知道当前时间",
+            keywords = listOf("时间", "时间感知", "当前时间", "系统时间", "日期", "今天", "星期", "几点", "时钟", "time", "clock", "date"),
+        ),
+        SettingItem(
+            id = ID_CHAT_STORAGE,
+            page = SettingsPage.Chat,
+            title = "消息存储",
+            summary = "会话、消息与照片保存在本地",
+            keywords = listOf("存储", "消息", "照片", "图片", "数据库", "持久化", "本地", "文件", "storage", "database"),
+        ),
+
+        // ---------- 主动消息 ----------
+        SettingItem(
+            id = ID_PROACTIVE_ENABLED,
+            page = SettingsPage.Proactive,
+            title = "主动消息",
+            summary = "在随机时间主动发消息",
+            keywords = listOf("主动", "主动消息", "开关", "proactive", "enabled"),
+        ),
+        SettingItem(
+            id = ID_PROACTIVE_SESSIONS,
+            page = SettingsPage.Proactive,
+            title = "发送会话",
+            summary = "选择哪些会话可以主动发消息",
+            keywords = listOf("会话", "选择会话", "发送会话", "范围", "session", "target"),
+        ),
+        SettingItem(
+            id = ID_PROACTIVE_FREQUENCY,
+            page = SettingsPage.Proactive,
+            title = "发送频率",
+            summary = "随机间隔与每日上限",
+            keywords = listOf("频率", "间隔", "随机", "每日上限", "低频", "适中", "活跃", "frequency", "interval", "limit"),
+        ),
+        SettingItem(
+            id = ID_PROACTIVE_QUIET,
+            page = SettingsPage.Proactive,
+            title = "免打扰时段",
+            summary = "这段时间不主动发送",
+            keywords = listOf("免打扰", "夜间", "静音", "时段", "安静", "quiet", "night"),
+        ),
+        SettingItem(
+            id = ID_PROACTIVE_NOTIFY,
+            page = SettingsPage.Proactive,
+            title = "系统通知",
+            summary = "新消息到达时提醒",
+            keywords = listOf("系统通知", "通知", "提醒", "notification", "notify"),
+        ),
+        SettingItem(
+            id = ID_PROACTIVE_PERMISSION,
+            page = SettingsPage.Proactive,
+            title = "通知权限",
+            summary = "允许发送系统通知",
+            keywords = listOf("通知权限", "权限", "授权", "notification", "permission"),
+        ),
+        SettingItem(
+            id = ID_PROACTIVE_BATTERY,
+            page = SettingsPage.Proactive,
+            title = "后台运行",
+            summary = "避免系统限制后台发送",
+            keywords = listOf("后台", "电池", "省电", "自启动", "运行", "battery", "background"),
+        ),
+        SettingItem(
+            id = ID_PROACTIVE_TEST,
+            page = SettingsPage.Proactive,
+            title = "立即试一次",
+            summary = "马上生成一条主动消息",
+            keywords = listOf("测试", "立即", "试一次", "现在发送", "test", "run"),
+        ),
+        SettingItem(
+            id = ID_PROACTIVE_LOGS,
+            page = SettingsPage.Proactive,
+            title = "最近记录",
+            summary = "最近的发送结果",
+            keywords = listOf("记录", "日志", "历史", "结果", "logs", "history"),
+        ),
+
+        // ---------- 实况通知 ----------
+        SettingItem(
+            id = ID_LIVE_ENABLED,
+            page = SettingsPage.LiveNotification,
+            title = "AI 回复实况通知",
+            summary = "在状态栏与锁屏显示回复进度",
+            keywords = listOf("实况", "实况通知", "实时更新", "通知", "进度", "开关", "live", "notification", "progress"),
+        ),
+        SettingItem(
+            id = ID_LIVE_PERMISSION,
+            page = SettingsPage.LiveNotification,
+            title = "通知权限",
+            summary = "允许发送系统通知",
+            keywords = listOf("通知权限", "权限", "通知", "授权", "notification", "permission"),
+        ),
+        SettingItem(
+            id = ID_LIVE_PROMOTION,
+            page = SettingsPage.LiveNotification,
+            title = "实况通知权限",
+            summary = "允许系统置顶显示实况通知",
+            keywords = listOf("实况通知权限", "实时更新", "置顶", "promotion", "promoted", "live updates"),
+        ),
+        SettingItem(
+            id = ID_LIVE_TEST,
+            page = SettingsPage.LiveNotification,
+            title = "测试实况通知",
+            summary = "发送演示通知",
+            keywords = listOf("测试", "测试实况", "演示", "实时活动", "test", "demo"),
+        ),
+
+        // ---------- 应用详情 ----------
+        SettingItem(
+            id = ID_APP_VERSION,
+            page = SettingsPage.AppDetail,
+            title = "版本",
+            summary = BuildConfig.VERSION_NAME,
+            keywords = listOf("版本", "版本号", "更新", "build", "version"),
+        ),
+        SettingItem(
+            id = ID_APP_PACKAGE,
+            page = SettingsPage.AppDetail,
+            title = "包名",
+            summary = BuildConfig.APPLICATION_ID,
+            keywords = listOf("包名", "应用 ID", "package", "applicationId"),
+        ),
+        SettingItem(
+            id = ID_APP_UI_ENGINE,
+            page = SettingsPage.AppDetail,
+            title = "UI 引擎",
+            summary = "Miuix 0.9.5-beta03 · Glass",
+            keywords = listOf("UI", "引擎", "miuix", "玻璃", "glass"),
+        ),
+        SettingItem(
+            id = ID_APP_MIN_SYSTEM,
+            page = SettingsPage.AppDetail,
+            title = "最低系统",
+            summary = "Android 13（API 33）",
+            keywords = listOf("系统", "安卓", "android", "api", "版本"),
+        ),
+    )
+
+    /**
+     * 设置首页的分组顺序（HyperOS 风格：不同功能大类各自一张白卡，卡片之间留白、不显示分组标题）。
+     * 分组顺序：账号资料 → AI 服务 → 对话体验 → 外观与提醒 → 关于。
+     */
+    val sections: List<SettingsSection> = listOf(
+        SettingsSection(itemIds = listOf(ID_PROFILE)),
+        SettingsSection(itemIds = listOf(ID_MODEL_SERVICE, ID_MCP_SERVERS)),
+        SettingsSection(itemIds = listOf(ID_ROLE_PROMPTS, ID_CHAT, ID_PROACTIVE)),
+        SettingsSection(itemIds = listOf(ID_PERSONALIZATION, ID_LIVE_NOTIFICATION)),
+        SettingsSection(itemIds = listOf(ID_APP_DETAIL)),
+    )
+
+    private val byId: Map<String, SettingItem> = items.associateBy { it.id }
+
+    fun item(id: String): SettingItem = byId.getValue(id)
+
+    /** 某一页面内的设置项（按登记顺序），子页面的标题/说明据此渲染 */
+    fun itemsOn(page: SettingsPage): List<SettingItem> = items.filter { it.page == page }
+
+    /**
+     * 全局搜索：支持空格分词（如「深色 主题」要求两个词都命中），
+     * 按「标题精确 > 标题前缀 > 标题包含 > 关键词 > 说明 > 所属页面」打分排序。
+     */
+    fun search(query: String): List<SettingItem> {
+        val tokens = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        if (tokens.isEmpty()) return emptyList()
+        return items.mapIndexedNotNull { index, item ->
+            val scores = tokens.map { scoreOf(it, item) }
+            if (scores.any { it == 0 }) null else Triple(item, scores.sum(), index)
+        }
+            .sortedWith(compareByDescending<Triple<SettingItem, Int, Int>> { it.second }.thenBy { it.third })
+            .map { it.first }
+    }
+
+    private fun scoreOf(token: String, item: SettingItem): Int {
+        val title = item.title.lowercase()
+        val summary = item.summary.lowercase()
+        val pageTitle = item.page.title.lowercase()
+        val keywords = item.keywords.map { it.lowercase() }
+        return when {
+            title == token -> 100
+            title.startsWith(token) -> 80
+            title.contains(token) -> 60
+            keywords.any { it == token } -> 55
+            keywords.any { it.contains(token) } -> 35
+            summary.contains(token) -> 30
+            pageTitle.contains(token) -> 12
+            else -> 0
+        }
+    }
+}

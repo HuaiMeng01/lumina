@@ -1,5 +1,9 @@
 package com.lumina.chat.feature.settings
 
+import com.lumina.chat.data.model.summary
+import com.lumina.chat.core.i18n.trAnywhere
+import com.lumina.chat.data.model.label
+import com.lumina.chat.core.i18n.tr
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -29,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -123,22 +128,22 @@ fun ProactiveSettingsScreen(
 
     val selectedSessions = sessions.filter { it.id in settings.enabledSessionIds }
     val permissionValue = when {
-        notificationsAllowed -> "已授权"
-        !runtimePermissionGranted -> "未授权"
-        !appNotificationsEnabled -> "总开关已关"
-        else -> "渠道已关闭"
+        notificationsAllowed -> tr("已授权")
+        !runtimePermissionGranted -> tr("未授权")
+        !appNotificationsEnabled -> tr("总开关已关")
+        else -> tr("渠道已关闭")
     }
     val permissionSubtitle = when {
-        notificationsAllowed -> "点击前往系统通知设置"
-        !runtimePermissionGranted -> "点击授权"
-        !appNotificationsEnabled -> "点击前往系统设置"
-        else -> "点击前往设置"
+        notificationsAllowed -> tr("点击前往系统通知设置")
+        !runtimePermissionGranted -> tr("点击授权")
+        !appNotificationsEnabled -> tr("点击前往系统设置")
+        else -> tr("点击前往设置")
     }
-    val batteryValue = if (ignoringBatteryOptimizations) "已允许" else "去设置"
+    val batteryValue = if (ignoringBatteryOptimizations) tr("已允许") else tr("去设置")
     val nextTriggerText = runtime.nextTriggerAt
         .takeIf { settings.enabled && it > 0L }
-        ?.let { "预计 ${formatProactiveTime(it)}" }
-        ?: "随机时间主动发消息"
+        ?.let { tr("预计 %1\$s", formatProactiveTime(it)) }
+        ?: tr("随机时间主动发消息")
 
     val enabledItem = SettingsCatalog.item(SettingsCatalog.ID_PROACTIVE_ENABLED)
     val sessionsItem = SettingsCatalog.item(SettingsCatalog.ID_PROACTIVE_SESSIONS)
@@ -223,7 +228,7 @@ fun ProactiveSettingsScreen(
                     )
                     if (settings.enabled && selectedSessions.isEmpty()) {
                         Text(
-                            text = "请先选择至少一个会话",
+                            text = tr("请先选择至少一个会话"),
                             style = MiuixTheme.textStyles.footnote2,
                             color = MiuixTheme.colorScheme.error,
                             modifier = Modifier.fillMaxWidth(),
@@ -231,7 +236,7 @@ fun ProactiveSettingsScreen(
                     }
                     if (settings.enabled && selectedSessions.isNotEmpty()) {
                         Text(
-                            text = "实际发送时间会有少量浮动",
+                            text = tr("实际发送时间会有少量浮动"),
                             style = MiuixTheme.textStyles.footnote2,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             modifier = Modifier.fillMaxWidth(),
@@ -243,7 +248,7 @@ fun ProactiveSettingsScreen(
 
             item(key = "proactive_sessions_title") {
                 SmallTitle(
-                    text = "${sessionsItem.title} · 已选 ${selectedSessions.size}",
+                    text = tr("%1\$s · 已选 %2\$d", sessionsItem.title, selectedSessions.size),
                     insideMargin = PaddingValues(start = 4.dp, top = 2.dp, bottom = 2.dp),
                 )
             }
@@ -255,7 +260,7 @@ fun ProactiveSettingsScreen(
                 ) {
                     if (sessions.isEmpty()) {
                         Text(
-                            text = "还没有会话，先回到消息页新建一个对话。",
+                            text = tr("还没有会话，先回到消息页新建一个对话。"),
                             style = MiuixTheme.textStyles.body2,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             modifier = Modifier.padding(vertical = LuminaTokens.Spacing.md),
@@ -265,7 +270,7 @@ fun ProactiveSettingsScreen(
                             val checked = session.id in settings.enabledSessionIds
                             LuminaSwitchRow(
                                 title = session.title,
-                                summary = session.preview.ifBlank { "还没有消息" },
+                                summary = if (session.preview.isBlank() || session.preview == "还没有消息") tr("还没有消息") else session.preview,
                                 checked = checked,
                                 onCheckedChange = { value ->
                                     repository.setEnabledSession(session.id, value)
@@ -304,14 +309,14 @@ fun ProactiveSettingsScreen(
                     )
                     LuminaListRow(
                         title = quietItem.title,
-                        subtitle = "这段时间不主动发送",
-                        value = settings.quietLabel,
+                        subtitle = tr("这段时间不主动发送"),
+                        value = if (!settings.quietEnabled) tr("不开启") else settings.quietLabel,
                         showChevron = true,
                         onClick = { showQuietDialog = true },
                     )
                     LuminaSwitchRow(
                         title = notifyItem.title,
-                        summary = "新消息到达时提醒",
+                        summary = tr("新消息到达时提醒"),
                         checked = settings.notifyEnabled,
                         onCheckedChange = onNotifyToggle,
                     )
@@ -339,11 +344,11 @@ fun ProactiveSettingsScreen(
                     LuminaListRow(
                         title = testItem.title,
                         subtitle = when {
-                            running -> "正在生成…"
+                            running -> tr("正在生成…")
                             lastRunMessage != null -> lastRunMessage
                             else -> testItem.summary
                         },
-                        value = if (running) "执行中" else "运行",
+                        value = if (running) tr("执行中") else tr("运行"),
                         showChevron = !running,
                         onClick = if (running) {
                             null
@@ -352,7 +357,7 @@ fun ProactiveSettingsScreen(
                                 lastRunMessage = null
                                 scope.launch {
                                     val result = runner.runManual()
-                                    val message = result.message.ifBlank { "没有可发送的消息" }
+                                    val message = result.message.ifBlank { trAnywhere("没有可发送的消息") }
                                     lastRunMessage = message
                                     testResultMessage = message
                                     showTestResultDialog = true
@@ -371,7 +376,7 @@ fun ProactiveSettingsScreen(
                 ) {
                     LuminaListRow(
                         title = batteryItem.title,
-                        subtitle = "若消息经常延迟，将省电策略设为无限制",
+                        subtitle = tr("若消息经常延迟，将省电策略设为无限制"),
                         value = batteryValue,
                         showChevron = true,
                         onClick = { context.openAppDetails() },
@@ -393,7 +398,7 @@ fun ProactiveSettingsScreen(
                 ) {
                     if (runtime.logs.isEmpty()) {
                         Text(
-                            text = "还没有发送记录",
+                            text = tr("还没有发送记录"),
                             style = MiuixTheme.textStyles.body2,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             modifier = Modifier.padding(vertical = LuminaTokens.Spacing.md),
@@ -401,7 +406,7 @@ fun ProactiveSettingsScreen(
                     } else {
                         runtime.logs.take(8).forEachIndexed { index, entry ->
                             LuminaListRow(
-                                title = entry.sessionTitle.ifBlank { "主动消息" },
+                                title = entry.sessionTitle.ifBlank { tr("主动消息") },
                                 subtitle = buildString {
                                     append(formatProactiveTime(entry.timestamp))
                                     if (entry.detail.isNotBlank()) {
@@ -416,7 +421,7 @@ fun ProactiveSettingsScreen(
                             }
                         }
                         TextButton(
-                            text = "清空记录",
+                            text = tr("清空记录"),
                             onClick = {
                                 haptics.click()
                                 repository.clearLogs()
@@ -438,7 +443,7 @@ fun ProactiveSettingsScreen(
         onDismissRequest = { showQuietDialog = false },
         backdrop = backdrop,
         title = quietItem.title,
-        options = ProactiveQuietPresets.map { it.label },
+        options = ProactiveQuietPresets.map { tr(it.label) },
         selectedIndex = settings.selectedQuietPresetIndex,
         onSelect = { index ->
             val preset = ProactiveQuietPresets.getOrNull(index)
@@ -459,15 +464,20 @@ fun ProactiveSettingsScreen(
         show = showTestResultDialog,
         onDismissRequest = { showTestResultDialog = false },
         backdrop = backdrop,
-        title = "测试结果",
+        title = tr("测试结果"),
         summary = testResultMessage,
     )
 }
 
-private fun formatProactiveTime(millis: Long): String =
-    Instant.ofEpochMilli(millis)
+@Composable
+private fun formatProactiveTime(millis: Long): String {
+    val english = com.lumina.chat.core.i18n.appLocaleIsEnglish(LocalConfiguration.current.locales)
+    val pattern = if (english) "MMM d, HH:mm" else "M月d日 HH:mm"
+    val locale = if (english) Locale.US else Locale.CHINA
+    return Instant.ofEpochMilli(millis)
         .atZone(ZoneId.systemDefault())
-        .format(DateTimeFormatter.ofPattern("M月d日 HH:mm", Locale.CHINA))
+        .format(DateTimeFormatter.ofPattern(pattern, locale))
+}
 
 private fun isIgnoringBatteryOptimizations(context: Context): Boolean {
     val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return false

@@ -1,6 +1,8 @@
 package com.lumina.chat.core.designsystem.theme
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import com.lumina.chat.core.i18n.tr
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -20,10 +22,13 @@ import top.yukonga.miuix.kmp.material.GlassStyles
  * - [SoftGlass] 柔光玻璃：Miuix 预置的薄玻璃材质（PuredThinGlass）+ 中号折射玻璃样式；
  * - [SoftFrost] 轻柔透砂：更高模糊半径的磨砂材质（40dp）+ 低折射、高模糊的玻璃样式。
  */
-enum class MaterialStyle(val label: String) {
+enum class MaterialStyle(val labelZh: String) {
     SoftGlass("柔光玻璃"),
     SoftFrost("轻柔透砂"),
 }
+
+val MaterialStyle.label: String
+    @Composable get() = tr(labelZh)
 
 /**
  * 全局玻璃渲染配置。

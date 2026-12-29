@@ -1,5 +1,6 @@
 package com.lumina.chat.feature.settings
 
+import com.lumina.chat.core.i18n.tr
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -137,29 +138,29 @@ fun LiveNotificationScreen(
     }
 
     val permissionValue = when {
-        notificationsAllowed -> "已授权"
-        !runtimePermissionGranted -> "未授权"
-        !appNotificationsEnabled -> "总开关已关"
-        else -> "渠道已关闭"
+        notificationsAllowed -> tr("已授权")
+        !runtimePermissionGranted -> tr("未授权")
+        !appNotificationsEnabled -> tr("总开关已关")
+        else -> tr("渠道已关闭")
     }
     val permissionSubtitle = when {
-        notificationsAllowed -> "点击前往系统通知设置"
-        !runtimePermissionGranted -> "点击授权"
-        !appNotificationsEnabled -> "点击前往系统设置"
-        else -> "点击前往设置"
+        notificationsAllowed -> tr("点击前往系统通知设置")
+        !runtimePermissionGranted -> tr("点击授权")
+        !appNotificationsEnabled -> tr("点击前往系统设置")
+        else -> tr("点击前往设置")
     }
     val promotionValue = when {
-        !promotionSupported -> "需 Android 16"
-        !notificationsAllowed -> "待开启通知"
-        promotionAllowed -> "已允许"
-        else -> "未允许"
+        !promotionSupported -> tr("需 Android 16")
+        !notificationsAllowed -> tr("待开启通知")
+        promotionAllowed -> tr("已允许")
+        else -> tr("未允许")
     }
     val promotionSubtitle = when {
-        !promotionSupported -> "当前系统使用标准通知"
-        promotionAllowed -> "点击可调整"
-        else -> "点击前往设置"
+        !promotionSupported -> tr("当前系统使用标准通知")
+        promotionAllowed -> tr("点击可调整")
+        else -> tr("点击前往设置")
     }
-    val testValue = if (demoActive) "结束测试" else "开始测试"
+    val testValue = if (demoActive) tr("结束测试") else tr("开始测试")
 
     GlassPage(
         title = SettingsPage.LiveNotification.title,

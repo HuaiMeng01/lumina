@@ -1,5 +1,6 @@
 package com.lumina.chat.feature.settings
 
+import com.lumina.chat.core.i18n.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -126,7 +127,7 @@ private fun RolePromptsListScreen(
                 onClick = onCreate,
                 backdrop = backdrop,
                 icon = MiuixIcons.Add,
-                contentDescription = "新建提示词",
+                contentDescription = tr("新建提示词"),
             )
         },
     ) { padding ->
@@ -151,13 +152,13 @@ private fun RolePromptsListScreen(
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Text(
-                                text = "还没有角色提示词",
+                                text = tr("还没有角色提示词"),
                                 style = MiuixTheme.textStyles.title3,
                                 color = MiuixTheme.colorScheme.onSurface,
                             )
                             Spacer(Modifier.height(LuminaTokens.Spacing.sm))
                             Text(
-                                text = "创建后，在新建对话时即可选用。",
+                                text = tr("创建后，在新建对话时即可选用。"),
                                 style = MiuixTheme.textStyles.body2,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
@@ -169,7 +170,7 @@ private fun RolePromptsListScreen(
                                 },
                                 colors = ButtonDefaults.buttonColorsPrimary(),
                             ) {
-                                Text(text = "新建提示词", style = MiuixTheme.textStyles.button)
+                                Text(text = tr("新建提示词"), style = MiuixTheme.textStyles.button)
                             }
                         }
                     }
@@ -187,7 +188,7 @@ private fun RolePromptsListScreen(
                         LuminaListRow(
                             title = prompt.name,
                             subtitle = "$preview${if (prompt.prompt.length > 48) "…" else ""}",
-                            value = if (prompt.useProfileCognition) "沿用我的信息" else "单独填写",
+                            value = if (prompt.useProfileCognition) tr("沿用我的信息") else tr("单独填写"),
                             showChevron = true,
                             onClick = { onEdit(prompt.id) },
                         )
@@ -224,19 +225,19 @@ private fun RolePromptEditorScreen(
     val customText = customState.text.toString().trim()
 
     val nameError = when {
-        name.isEmpty() -> "请填写名称"
-        name.length > MAX_ROLE_PROMPT_NAME_LENGTH -> "名称最多 $MAX_ROLE_PROMPT_NAME_LENGTH 个字"
+        name.isEmpty() -> tr("请填写名称")
+        name.length > MAX_ROLE_PROMPT_NAME_LENGTH -> tr("名称最多 %1\$d 个字", MAX_ROLE_PROMPT_NAME_LENGTH)
         else -> null
     }
     val promptError = when {
-        promptText.isEmpty() -> "请填写角色提示词"
-        promptText.length > MAX_ROLE_PROMPT_TEXT_LENGTH -> "角色提示词最多 $MAX_ROLE_PROMPT_TEXT_LENGTH 个字"
+        promptText.isEmpty() -> tr("请填写角色提示词")
+        promptText.length > MAX_ROLE_PROMPT_TEXT_LENGTH -> tr("角色提示词最多 %1\$d 个字", MAX_ROLE_PROMPT_TEXT_LENGTH)
         else -> null
     }
     val customError = when {
         useProfile -> null
-        customText.isEmpty() -> "请填写对角色的用户认知"
-        customText.length > MAX_ROLE_COGNITION_LENGTH -> "最多 $MAX_ROLE_COGNITION_LENGTH 个字"
+        customText.isEmpty() -> tr("请填写对角色的用户认知")
+        customText.length > MAX_ROLE_COGNITION_LENGTH -> tr("最多 %1\$d 个字", MAX_ROLE_COGNITION_LENGTH)
         else -> null
     }
 
@@ -264,7 +265,7 @@ private fun RolePromptEditorScreen(
     }
 
     GlassPage(
-        title = if (existing == null) "新建提示词" else "编辑提示词",
+        title = if (existing == null) tr("新建提示词") else tr("编辑提示词"),
         subtitle = SettingsPage.RolePrompts.subtitle,
         backdrop = backdrop,
         scrollBehavior = scrollBehavior,
@@ -288,7 +289,7 @@ private fun RolePromptEditorScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item(key = "role_title") {
-                SmallTitle(text = "角色设定")
+                SmallTitle(text = tr("角色设定"))
             }
 
             item(key = "role_card") {
@@ -300,7 +301,7 @@ private fun RolePromptEditorScreen(
                         TextField(
                             state = nameState,
                             modifier = Modifier.fillMaxWidth(),
-                            label = "名称",
+                            label = tr("名称"),
                             useLabelAsPlaceholder = true,
                             textStyle = MiuixTheme.textStyles.body1,
                             lineLimits = TextFieldLineLimits.SingleLine,
@@ -324,7 +325,7 @@ private fun RolePromptEditorScreen(
                         TextField(
                             state = promptState,
                             modifier = Modifier.fillMaxWidth(),
-                            label = "角色提示词",
+                            label = tr("角色提示词"),
                             useLabelAsPlaceholder = true,
                             textStyle = MiuixTheme.textStyles.body1,
                             lineLimits = TextFieldLineLimits.MultiLine(
@@ -352,7 +353,7 @@ private fun RolePromptEditorScreen(
             }
 
             item(key = "cognition_title") {
-                SmallTitle(text = "对角色的用户认知")
+                SmallTitle(text = tr("对角色的用户认知"))
             }
 
             item(key = "cognition_card") {
@@ -362,15 +363,15 @@ private fun RolePromptEditorScreen(
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         LuminaSwitchRow(
-                            title = "沿用我的信息",
-                            summary = "沿用「我的信息」中的资料",
+                            title = tr("沿用我的信息"),
+                            summary = tr("沿用「我的信息」中的资料"),
                             checked = useProfile,
                             onCheckedChange = { useProfile = it },
                         )
                         Spacer(Modifier.height(LuminaTokens.Spacing.sm))
                         if (useProfile) {
                             Text(
-                                text = "将使用：${profile.nickname} · ${profile.gender} · ${profile.country}",
+                                text = tr("将使用：%1\$s · %2\$s · %3\$s", profile.nickname, tr(profile.gender), tr(profile.country)),
                                 style = MiuixTheme.textStyles.body2,
                                 color = MiuixTheme.colorScheme.primary,
                                 modifier = Modifier.padding(horizontal = 4.dp),
@@ -379,7 +380,7 @@ private fun RolePromptEditorScreen(
                             TextField(
                                 state = customState,
                                 modifier = Modifier.fillMaxWidth(),
-                                label = "对角色的用户认知",
+                                label = tr("对角色的用户认知"),
                                 useLabelAsPlaceholder = true,
                                 textStyle = MiuixTheme.textStyles.body1,
                                 lineLimits = TextFieldLineLimits.MultiLine(
@@ -392,7 +393,7 @@ private fun RolePromptEditorScreen(
                                 text = if (attempted && customError != null) {
                                     customError
                                 } else {
-                                    "${customText.length}/${MAX_ROLE_COGNITION_LENGTH} · 例如：我叫小林，是你的高中同桌"
+                                    tr("%1\$d/%2\$d · 例如：我叫小林，是你的高中同桌", customText.length, MAX_ROLE_COGNITION_LENGTH)
                                 },
                                 style = MiuixTheme.textStyles.footnote2,
                                 color = if (attempted && customError != null) {
@@ -417,7 +418,7 @@ private fun RolePromptEditorScreen(
                     colors = ButtonDefaults.buttonColorsPrimary(),
                 ) {
                     Text(
-                        text = if (existing == null) "保存提示词" else "保存修改",
+                        text = if (existing == null) tr("保存提示词") else tr("保存修改"),
                         style = MiuixTheme.textStyles.button,
                     )
                 }
@@ -430,7 +431,7 @@ private fun RolePromptEditorScreen(
                         horizontalArrangement = Arrangement.Center,
                     ) {
                         TextButton(
-                            text = "删除提示词",
+                            text = tr("删除提示词"),
                             onClick = {
                                 haptics.click()
                                 showDelete = true
@@ -446,9 +447,9 @@ private fun RolePromptEditorScreen(
         show = showDelete,
         onDismissRequest = { showDelete = false },
         backdrop = backdrop,
-        title = "删除提示词",
-        summary = "删除「${existing?.name.orEmpty()}」后无法恢复；已创建的会话不受影响。",
-        confirmText = "删除",
+        title = tr("删除提示词"),
+        summary = tr("删除「%1\$s」后无法恢复；已创建的会话不受影响。", existing?.name.orEmpty()),
+        confirmText = tr("删除"),
         destructive = true,
         onConfirm = {
             showDelete = false

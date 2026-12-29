@@ -1,5 +1,6 @@
 package com.lumina.chat.data
 
+import com.lumina.chat.core.i18n.AppText
 import com.lumina.chat.data.model.MAX_REPLY_RETRIES
 
 /**
@@ -13,6 +14,7 @@ internal fun liveNotificationPreview(
     reply: String,
     userPrompt: String,
     maxChars: Int = 64,
+    english: Boolean = false,
 ): String {
     val compact = reply.replace(Regex("\\s+"), " ").trim()
     if (compact.isNotEmpty()) {
@@ -21,9 +23,9 @@ internal fun liveNotificationPreview(
     val prompt = userPrompt.replace(Regex("\\s+"), " ").trim()
     return if (prompt.isNotEmpty()) {
         val clipped = prompt.take(24) + if (prompt.length > 24) "…" else ""
-        "正在思考「$clipped」"
+        AppText.format(english, "正在思考「%1\$s」", arrayOf(clipped))
     } else {
-        "正在思考…"
+        AppText.format(english, "正在思考…", emptyArray())
     }
 }
 
@@ -32,12 +34,13 @@ internal fun liveGenerationText(
     reply: String,
     userPrompt: String,
     retryCount: Int,
+    english: Boolean = false,
 ): String = if (retryCount > 0) {
-    "请求失败，正在自动重试（$retryCount/$MAX_REPLY_RETRIES）…"
+    AppText.format(english, "请求失败，正在自动重试（%1\$d/%2\$d）…", arrayOf(retryCount, MAX_REPLY_RETRIES))
 } else {
-    liveNotificationPreview(reply, userPrompt)
+    liveNotificationPreview(reply, userPrompt, english = english)
 }
 
 /** 状态栏实况胶囊短文字：建议不超过 7 个字符，保证系统胶囊能完整展示 */
-internal fun liveGenerationChipText(retryCount: Int): String =
-    if (retryCount > 0) "重试中" else "回复中"
+internal fun liveGenerationChipText(retryCount: Int, english: Boolean = false): String =
+    AppText.format(english, if (retryCount > 0) "重试中" else "回复中", emptyArray())

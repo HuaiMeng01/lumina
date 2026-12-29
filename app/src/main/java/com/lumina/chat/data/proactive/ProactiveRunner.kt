@@ -1,5 +1,6 @@
 package com.lumina.chat.data.proactive
 
+import com.lumina.chat.core.i18n.trAnywhere
 import com.lumina.chat.data.AiSettingsRepository
 import com.lumina.chat.data.ChatEngine
 import com.lumina.chat.data.ChatRepository
@@ -56,7 +57,7 @@ class ProactiveRunner(
     private suspend fun runInternal(manual: Boolean): ProactiveRunResult {
         if (!runMutex.tryLock()) {
             return if (manual) {
-                ProactiveRunResult(null, ProactiveOutcome.SKIPPED, "上一次发送还没结束")
+                ProactiveRunResult(null, ProactiveOutcome.SKIPPED, trAnywhere("上一次发送还没结束"))
             } else {
                 ProactiveRunResult(15L + random.nextInt(0, 16), null, "")
             }
@@ -69,8 +70,8 @@ class ProactiveRunner(
         } catch (t: Throwable) {
             val message = t.message?.takeIf { it.isNotBlank() } ?: t.javaClass.simpleName
             val now = clock()
-            log("", GLOBAL_TITLE, ProactiveOutcome.FAILED, "执行出错：${message.take(40)}", now)
-            ProactiveRunResult(45L, ProactiveOutcome.FAILED, "执行出错：$message")
+            log("", GLOBAL_TITLE, ProactiveOutcome.FAILED, trAnywhere("执行出错：%1\$s", message.take(40)), now)
+            ProactiveRunResult(45L, ProactiveOutcome.FAILED, trAnywhere("执行出错：%1\$s", message))
         } finally {
             _running.value = false
             runMutex.unlock()
@@ -81,12 +82,12 @@ class ProactiveRunner(
         val now = clock()
         val settings = proactiveRepository.settings.value
         if (!settings.enabled) {
-            return ProactiveRunResult(null, ProactiveOutcome.SKIPPED, "请先开启主动消息")
+            return ProactiveRunResult(null, ProactiveOutcome.SKIPPED, trAnywhere("请先开启主动消息"))
         }
         val sessions = chatRepository.sessions.value.associateBy { it.id }
         val enabled = settings.enabledSessionIds.mapNotNull { sessions[it] }
         if (enabled.isEmpty()) {
-            return ProactiveRunResult(null, ProactiveOutcome.SKIPPED, "请先选择至少一个会话")
+            return ProactiveRunResult(null, ProactiveOutcome.SKIPPED, trAnywhere("请先选择至少一个会话"))
         }
         validateAiConfig(aiSettingsRepository.config.value)?.let { problem ->
             log("", GLOBAL_TITLE, ProactiveOutcome.FAILED, problem, now)
@@ -94,7 +95,7 @@ class ProactiveRunner(
         }
         val candidates = enabled.filter { !chatEngine.isGenerating(it.id) }
         if (candidates.isEmpty()) {
-            return ProactiveRunResult(null, ProactiveOutcome.SKIPPED, "会话正在回复中，稍后再试")
+            return ProactiveRunResult(null, ProactiveOutcome.SKIPPED, trAnywhere("会话正在回复中，稍后再试"))
         }
         val session = pickCandidate(candidates, proactiveRepository.runtime.value)
         val snapshot = chatRepository.messagesBySession.value[session.id].orEmpty()
@@ -122,25 +123,25 @@ class ProactiveRunner(
             return ProactiveRunResult(15L + random.nextInt(0, 16), null, "")
         }
         if (ProactivePlanner.isInQuietHours(now, settings)) {
-            log("", GLOBAL_TITLE, ProactiveOutcome.SKIPPED, "当前在免打扰时段", now)
+            log("", GLOBAL_TITLE, ProactiveOutcome.SKIPPED, trAnywhere("当前在免打扰时段"), now)
             return ProactiveRunResult(
                 ProactivePlanner.minutesUntilQuietEnd(now, settings, random),
                 ProactiveOutcome.SKIPPED,
-                "当前在免打扰时段",
+                trAnywhere("当前在免打扰时段"),
             )
         }
         val runtime = proactiveRepository.runtime.value
         val today = proactiveDateKey(now)
         if (runtime.sentCountOn(today) >= settings.frequency.dailyLimit) {
-            log("", GLOBAL_TITLE, ProactiveOutcome.SKIPPED, "今天已达上限", now)
+            log("", GLOBAL_TITLE, ProactiveOutcome.SKIPPED, trAnywhere("今天已达上限"), now)
             return ProactiveRunResult(
                 ProactivePlanner.minutesUntilNextDayStart(now, settings, random),
                 ProactiveOutcome.SKIPPED,
-                "今天已达上限",
+                trAnywhere("今天已达上限"),
             )
         }
         validateAiConfig(aiSettingsRepository.config.value)?.let { problem ->
-            log("", GLOBAL_TITLE, ProactiveOutcome.FAILED, "模型服务未配置", now)
+            log("", GLOBAL_TITLE, ProactiveOutcome.FAILED, trAnywhere("模型服务未配置"), now)
             return ProactiveRunResult(
                 60L + random.nextInt(0, 31),
                 ProactiveOutcome.FAILED,
@@ -176,11 +177,11 @@ class ProactiveRunner(
         }
         if (candidates.isEmpty()) {
             if (skippedForActive) {
-                log("", GLOBAL_TITLE, ProactiveOutcome.SKIPPED, "会话正在使用中", now)
+                log("", GLOBAL_TITLE, ProactiveOutcome.SKIPPED, trAnywhere("会话正在使用中"), now)
                 return ProactiveRunResult(
                     15L + random.nextInt(0, 16),
                     ProactiveOutcome.SKIPPED,
-                    "会话正在使用中",
+                    trAnywhere("会话正在使用中"),
                 )
             }
             // 所有已选会话都因连续未回复暂停：不写日志，定时再检查
@@ -214,11 +215,11 @@ class ProactiveRunner(
             is ProactiveReplyResult.Silent -> {
                 val timestamp = clock()
                 if (!manual) proactiveRepository.markPassed(timestamp)
-                log(session.id, session.title, ProactiveOutcome.PASSED, "模型判断暂时不用发", timestamp)
+                log(session.id, session.title, ProactiveOutcome.PASSED, trAnywhere("模型判断暂时不用发"), timestamp)
                 ProactiveRunResult(
                     if (manual) null else randomDelay(settings),
                     ProactiveOutcome.PASSED,
-                    "模型觉得暂时不用发",
+                    trAnywhere("模型觉得暂时不用发"),
                 )
             }
 
@@ -235,22 +236,22 @@ class ProactiveRunner(
                 ProactiveRunResult(
                     if (manual) null else FAILURE_RETRY_MINUTES + random.nextInt(0, 31),
                     ProactiveOutcome.FAILED,
-                    "发送失败：${result.message}",
+                    trAnywhere("发送失败：%1\$s", result.message),
                 )
             }
 
             is ProactiveReplyResult.Reply -> {
                 val latestSettings = proactiveRepository.settings.value
                 if (!manual && (!latestSettings.enabled || session.id !in latestSettings.enabledSessionIds)) {
-                    log(session.id, session.title, ProactiveOutcome.SKIPPED, "主动消息已关闭", clock())
+                    log(session.id, session.title, ProactiveOutcome.SKIPPED, trAnywhere("主动消息已关闭"), clock())
                     return ProactiveRunResult(null, ProactiveOutcome.SKIPPED, "")
                 }
                 if (!manual && isAppInForeground()) {
-                    log(session.id, session.title, ProactiveOutcome.SKIPPED, "应用正在使用中", clock())
+                    log(session.id, session.title, ProactiveOutcome.SKIPPED, trAnywhere("应用正在使用中"), clock())
                     return ProactiveRunResult(
                         15L + random.nextInt(0, 16),
                         ProactiveOutcome.SKIPPED,
-                        "应用正在使用中",
+                        trAnywhere("应用正在使用中"),
                     )
                 }
                 val config = aiSettingsRepository.config.value
@@ -267,13 +268,13 @@ class ProactiveRunner(
                         session.id,
                         session.title,
                         ProactiveOutcome.SKIPPED,
-                        "会话有新消息，本次不发送",
+                        trAnywhere("会话有新消息，本次不发送"),
                         clock(),
                     )
                     return ProactiveRunResult(
                         if (manual) null else 15L + random.nextInt(0, 16),
                         ProactiveOutcome.SKIPPED,
-                        "会话有新消息，本次已取消",
+                        trAnywhere("会话有新消息，本次已取消"),
                     )
                 }
                 val timestamp = clock()
@@ -287,9 +288,9 @@ class ProactiveRunner(
                 val preview = result.content.replace('\n', ' ').trim().take(32)
                 log(session.id, session.title, ProactiveOutcome.SENT, preview, timestamp)
                 val message = when {
-                    manual && !latestSettings.notifyEnabled -> "已写入会话，系统通知未开启"
-                    manual && !notified -> "已写入会话，但系统通知未授权"
-                    else -> "已发送到「${session.title}」"
+                    manual && !latestSettings.notifyEnabled -> trAnywhere("已写入会话，系统通知未开启")
+                    manual && !notified -> trAnywhere("已写入会话，但系统通知未授权")
+                    else -> trAnywhere("已发送到「%1\$s」", session.title)
                 }
                 ProactiveRunResult(
                     if (manual) null else randomDelay(latestSettings),

@@ -1,5 +1,7 @@
 package com.lumina.chat.core.designsystem.theme
 
+import com.lumina.chat.core.i18n.tr
+
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -85,10 +87,13 @@ class AppThemeState(
         if (effectiveDark(systemDark)) ThemeMode.Dark else ThemeMode.Light
 }
 
-enum class ThemeMode(val label: String) {
+enum class ThemeMode(val labelZh: String) {
     Light("浅色模式"),
     Dark("深色模式"),
 }
+
+val ThemeMode.label: String
+    @Composable get() = tr(labelZh)
 
 val LocalAppThemeState = staticCompositionLocalOf { AppThemeState() }
 

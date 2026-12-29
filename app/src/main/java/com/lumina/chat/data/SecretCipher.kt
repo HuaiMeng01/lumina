@@ -1,5 +1,6 @@
 package com.lumina.chat.data
 
+import com.lumina.chat.core.i18n.trAnywhere
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -50,7 +51,7 @@ class SecretCipher {
             ciphertext.copyInto(combined, destinationOffset = 1 + iv.size)
             Base64.encodeToString(combined, Base64.NO_WRAP)
         } catch (t: Throwable) {
-            throw SecretCipherException("密钥加密失败", t)
+            throw SecretCipherException(trAnywhere("密钥加密失败"), t)
         }
     }
 

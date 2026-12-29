@@ -1,5 +1,6 @@
 package com.lumina.chat.core.designsystem.component
 
+import com.lumina.chat.core.i18n.tr
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -41,7 +42,7 @@ fun LuminaGlassInputBar(
     onValueChange: (String) -> Unit,
     onSend: () -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "给 Lumina 发消息…",
+    placeholder: String = tr("给 Lumina 发消息…"),
     isGenerating: Boolean = false,
     onStop: () -> Unit = {},
     attachmentPath: String? = null,
@@ -72,7 +73,7 @@ fun LuminaGlassInputBar(
                     if (bitmap != null) {
                         Image(
                             bitmap = bitmap,
-                            contentDescription = "待发送照片",
+                            contentDescription = tr("待发送照片"),
                             modifier = Modifier
                                 .size(58.dp)
                                 .clip(RoundedCornerShape(LuminaTokens.Radius.chip)),
@@ -83,7 +84,7 @@ fun LuminaGlassInputBar(
                     LuminaGlassIconButton(
                         onClick = onClearAttachment,
                         icon = MiuixIcons.Close,
-                        contentDescription = "移除照片",
+                        contentDescription = tr("移除照片"),
                         backdrop = backdrop,
                         size = 34.dp,
                     )
@@ -105,7 +106,7 @@ fun LuminaGlassInputBar(
                     LuminaGlassIconButton(
                         onClick = onPickPhoto,
                         icon = MiuixIcons.Photos,
-                        contentDescription = "发送照片",
+                        contentDescription = tr("发送照片"),
                         backdrop = backdrop,
                         size = 40.dp,
                     )
@@ -123,7 +124,7 @@ fun LuminaGlassInputBar(
                         if (isGenerating) onStop() else if (canSend) onSend()
                     },
                     icon = if (isGenerating) MiuixIcons.Close else MiuixIcons.Send,
-                    contentDescription = if (isGenerating) "停止生成" else "发送",
+                    contentDescription = if (isGenerating) tr("停止生成") else tr("发送"),
                     backdrop = backdrop,
                     enabled = isGenerating || canSend,
                     iconTint = when {

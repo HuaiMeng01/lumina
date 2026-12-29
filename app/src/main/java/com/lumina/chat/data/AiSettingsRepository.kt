@@ -1,38 +1,41 @@
 package com.lumina.chat.data
 
+import com.lumina.chat.core.i18n.trAnywhere
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.compose.runtime.Composable
+import com.lumina.chat.core.i18n.tr
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /** 支持的服务商：均走 OpenAI 兼容协议，自定义用于任意 OpenAI 兼容网关 */
 enum class AiProvider(
-    val label: String,
+    val labelZh: String,
     val defaultBaseUrl: String,
     val defaultModel: String,
     /** 关闭「沿用主模型」时填入的默认视图模型；空串表示该服务商默认没有可用的识图模型 */
     val defaultVisionModel: String = "",
 ) {
     DeepSeek(
-        label = "DeepSeek",
+        labelZh = "DeepSeek",
         defaultBaseUrl = "https://api.deepseek.com/v1",
         defaultModel = "deepseek-chat",
     ),
     SiliconFlow(
-        label = "硅基流动",
+        labelZh = "硅基流动",
         defaultBaseUrl = "https://api.siliconflow.cn/v1",
         defaultModel = "deepseek-ai/DeepSeek-V3",
         defaultVisionModel = "Qwen/Qwen2.5-VL-72B-Instruct",
     ),
     MiMo(
-        label = "小米 MiMo",
+        labelZh = "小米 MiMo",
         defaultBaseUrl = "https://api.xiaomimimo.com/v1",
         defaultModel = "mimo-v2.6-flash",
         defaultVisionModel = "mimo-v2.6-flash",
     ),
     Custom(
-        label = "自定义（OpenAI 兼容）",
+        labelZh = "自定义（OpenAI 兼容）",
         defaultBaseUrl = "",
         defaultModel = "",
     ),
@@ -68,8 +71,8 @@ data class AiConfig(
     /** 顶栏副标题 / 设置入口展示名 */
     val displayName: String
         get() = when {
-            model.isNotBlank() -> "${provider.label} · $model"
-            else -> provider.label
+            model.isNotBlank() -> "${provider.labelZh} · $model"
+            else -> provider.labelZh
         }
 }
 
@@ -204,9 +207,12 @@ class AiSettingsRepository(context: Context) {
 
         /** 仅用于界面展示的脱敏形式，不暴露完整 Key */
         fun maskedKey(apiKey: String): String {
-            if (apiKey.isBlank()) return "未设置"
+            if (apiKey.isBlank()) return trAnywhere("未设置")
             val tail = if (apiKey.length >= 8) apiKey.takeLast(4) else ""
-            return if (tail.isEmpty()) "已加密保存" else "已加密保存 ····$tail"
+            return if (tail.isEmpty()) trAnywhere("已加密保存") else trAnywhere("已加密保存 ····%1\$s", tail)
         }
     }
 }
+
+val AiProvider.label: String
+    @Composable get() = tr(labelZh)

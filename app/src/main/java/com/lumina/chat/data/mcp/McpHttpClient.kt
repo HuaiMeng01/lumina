@@ -1,5 +1,6 @@
 package com.lumina.chat.data.mcp
 
+import com.lumina.chat.core.i18n.trAnywhere
 import com.lumina.chat.BuildConfig
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
@@ -123,7 +124,7 @@ class McpHttpClient(
     /** tools/call；参数 JSON 由调用方传入，返回文本汇总或 isError */
     suspend fun callTool(session: McpSession, toolName: String, argumentsJson: String): McpToolCallResult {
         val arguments = runCatching { JSONObject(argumentsJson.ifBlank { "{}" }) }.getOrNull()
-            ?: throw McpException("工具参数不是有效的 JSON 对象")
+            ?: throw McpException(trAnywhere("工具参数不是有效的 JSON 对象"))
         val result = request(
             session = session,
             method = "tools/call",
@@ -137,7 +138,7 @@ class McpHttpClient(
                 val item = content.optJSONObject(i) ?: continue
                 when (item.stringOrNull("type")) {
                     "text" -> item.stringOrNull("text")?.let { lines += it }
-                    "image" -> lines += "[图片内容：${item.stringOrNull("mimeType") ?: "image"}]"
+                    "image" -> lines += trAnywhere("[图片内容：%1\$s]", item.stringOrNull("mimeType") ?: "image")
                     "resource" -> {
                         val resource = item.optJSONObject("resource")
                         val text = resource?.stringOrNull("text")
@@ -145,7 +146,7 @@ class McpHttpClient(
                             lines += text
                         } else {
                             val uri = resource?.stringOrNull("uri").orEmpty()
-                            lines += "[资源：${uri.ifBlank { "未知" }}]"
+                            lines += trAnywhere("[资源：%1\$s]", uri.ifBlank { trAnywhere("未知") })
                         }
                     }
                     else -> lines += item.toString()
@@ -162,7 +163,7 @@ class McpHttpClient(
             result.stringOrNull("message")?.takeIf { it.isNotBlank() }?.let { lines += it }
         }
         val text = lines.joinToString("\n").trim().ifBlank {
-            if (isError) "工具返回错误" else "（工具返回为空）"
+            if (isError) trAnywhere("工具返回错误") else trAnywhere("（工具返回为空）")
         }
         return McpToolCallResult(text = text, isError = isError)
     }
@@ -175,12 +176,12 @@ class McpHttpClient(
         if (outcome.code !in 200..299) throw mapHttpError(outcome.code, outcome.bodyPreview, session)
         outcome.sessionId?.takeIf { it.isNotBlank() }?.let { session.sessionId = it }
         val root = outcome.root
-            ?: throw McpException("服务器返回了无法解析的数据，请确认地址是 MCP 接口（常见为 /mcp）")
+            ?: throw McpException(trAnywhere("服务器返回了无法解析的数据，请确认地址是 MCP 接口（常见为 /mcp）"))
         if (root.has("error") && !root.isNull("error")) {
             val error = root.optJSONObject("error")
-            val message = error?.stringOrNull("message")?.takeIf { it.isNotBlank() } ?: "未知错误"
+            val message = error?.stringOrNull("message")?.takeIf { it.isNotBlank() } ?: trAnywhere("未知错误")
             val code = error?.opt("code")?.toString()
-            throw McpException("MCP 错误${if (code != null) "（$code）" else ""}：$message")
+            throw McpException(if (code != null) trAnywhere("MCP 错误（%1\$s）：%2\$s", code, message) else trAnywhere("MCP 错误：%1\$s", message))
         }
         return root.optJSONObject("result") ?: JSONObject()
     }
@@ -202,7 +203,7 @@ class McpHttpClient(
 
     private fun buildRequest(session: McpSession, payload: JSONObject): Request {
         val url = session.config.url.trim().toHttpUrlOrNull()
-            ?: throw McpException("服务器地址格式不正确，请检查 IP、端口与路径")
+            ?: throw McpException(trAnywhere("服务器地址格式不正确，请检查 IP、端口与路径"))
         val builder = Request.Builder()
             .url(url)
             .header("Accept", "application/json, text/event-stream")
@@ -255,7 +256,7 @@ class McpHttpClient(
                             val source = resp.body?.source()
                             if (source == null) {
                                 if (continuation.isActive) {
-                                    continuation.resumeWith(Result.failure(McpException("服务器返回了空响应")))
+                                    continuation.resumeWith(Result.failure(McpException(trAnywhere("服务器返回了空响应"))))
                                 }
                                 return
                             }
@@ -313,7 +314,7 @@ class McpHttpClient(
                     if (continuation.isActive) {
                         continuation.resumeWith(
                             Result.failure(
-                                if (t is McpException) t else McpException("解析 MCP 响应失败：${t.message ?: t.javaClass.simpleName}"),
+                                if (t is McpException) t else McpException(trAnywhere("解析 MCP 响应失败：%1\$s", t.message ?: t.javaClass.simpleName)),
                             ),
                         )
                     }
@@ -336,11 +337,11 @@ class McpHttpClient(
     private fun mapTransportError(error: IOException): McpException {
         if (error is McpException) return error
         return when (error) {
-            is SocketTimeoutException -> McpException("连接 MCP 服务器超时，请检查地址、端口与网络后重试")
-            is UnknownHostException -> McpException("无法解析服务器地址，请检查 IP 或域名")
-            is ConnectException -> McpException("无法连接 MCP 服务器，请检查 IP/端口是否可达、是否在同一局域网")
-            is SSLException -> McpException("HTTPS 安全连接失败：证书或 TLS 配置不受信任")
-            else -> McpException("连接 MCP 服务器失败：${error.message?.take(120) ?: error.javaClass.simpleName}")
+            is SocketTimeoutException -> McpException(trAnywhere("连接 MCP 服务器超时，请检查地址、端口与网络后重试"))
+            is UnknownHostException -> McpException(trAnywhere("无法解析服务器地址，请检查 IP 或域名"))
+            is ConnectException -> McpException(trAnywhere("无法连接 MCP 服务器，请检查 IP/端口是否可达、是否在同一局域网"))
+            is SSLException -> McpException(trAnywhere("HTTPS 安全连接失败：证书或 TLS 配置不受信任"))
+            else -> McpException(trAnywhere("连接 MCP 服务器失败：%1\$s", error.message?.take(120) ?: error.javaClass.simpleName))
         }
     }
 
@@ -354,16 +355,16 @@ class McpHttpClient(
             ?.take(120)
         val suffix = detail?.let { "：$it" }.orEmpty()
         return when (code) {
-            401, 403 -> McpException("鉴权失败（HTTP $code），请检查鉴权请求头是否正确")
+            401, 403 -> McpException(trAnywhere("鉴权失败（HTTP %1\$d），请检查鉴权请求头是否正确", code))
             404 -> if (session.sessionId != null) {
-                McpException("MCP 会话已失效（HTTP 404），请重新连接", sessionExpired = true)
+                McpException(trAnywhere("MCP 会话已失效（HTTP 404），请重新连接"), sessionExpired = true)
             } else {
-                McpException("接口地址不存在（HTTP 404），请检查 URL 路径（常见为 /mcp）")
+                McpException(trAnywhere("接口地址不存在（HTTP 404），请检查 URL 路径（常见为 /mcp）"))
             }
-            405 -> McpException("服务器不接受该请求方式（HTTP 405），请确认地址支持 Streamable HTTP")
-            400 -> McpException("MCP 请求被拒绝（HTTP 400）$suffix")
-            in 500..599 -> McpException("MCP 服务器内部错误（HTTP $code）$suffix")
-            else -> McpException("MCP 请求失败（HTTP $code）$suffix")
+            405 -> McpException(trAnywhere("服务器不接受该请求方式（HTTP 405），请确认地址支持 Streamable HTTP"))
+            400 -> McpException(trAnywhere("MCP 请求被拒绝（HTTP 400）%1\$s", suffix))
+            in 500..599 -> McpException(trAnywhere("MCP 服务器内部错误（HTTP %1\$d）%2\$s", code, suffix))
+            else -> McpException(trAnywhere("MCP 请求失败（HTTP %1\$d）%2\$s", code, suffix))
         }
     }
 

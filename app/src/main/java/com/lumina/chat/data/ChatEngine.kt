@@ -1,5 +1,7 @@
 package com.lumina.chat.data
 
+import com.lumina.chat.core.i18n.isEnglishNow
+import com.lumina.chat.core.i18n.trAnywhere
 import com.lumina.chat.data.mcp.McpClientManager
 import com.lumina.chat.data.mcp.McpToolBinding
 import com.lumina.chat.data.mcp.McpToolCallResult
@@ -125,10 +127,10 @@ class ChatEngine(
     suspend fun generateProactiveReply(sessionId: String): ProactiveReplyResult {
         val config = settingsRepository.config.value
         validateAiConfig(config)?.let { problem ->
-            return ProactiveReplyResult.Failure("无法发送：$problem")
+            return ProactiveReplyResult.Failure(trAnywhere("无法发送：%1\$s", problem))
         }
         val session = repository.sessions.value.firstOrNull { it.id == sessionId }
-            ?: return ProactiveReplyResult.Failure("会话不存在")
+            ?: return ProactiveReplyResult.Failure(trAnywhere("会话不存在"))
         val messages = repository.messagesBySession.value[sessionId].orEmpty()
         val now = clock()
         val lastUser = messages.lastOrNull { it.role == MessageRole.User }
@@ -139,9 +141,10 @@ class ChatEngine(
         } catch (ce: CancellationException) {
             throw ce
         } catch (t: Throwable) {
-            return ProactiveReplyResult.Failure("读取会话失败：${t.message ?: t.javaClass.simpleName}")
+            return ProactiveReplyResult.Failure(trAnywhere("读取会话失败：%1\$s", t.message ?: t.javaClass.simpleName))
         }
         val systemPrompt = buildSystemPrompt(
+            english = isEnglishNow(),
             session = session,
             profile = profileRepository.profile.value,
             nowMillis = now,
@@ -150,31 +153,31 @@ class ChatEngine(
             sessionFirstMessage = firstUserMessageOf(messages),
             sessionMemory = session.memory,
         )
-        var lastError = "生成失败"
+        var lastError = trAnywhere("生成失败")
         for (attempt in 0..PROACTIVE_MAX_RETRIES) {
             try {
                 val content = withTimeout(PROACTIVE_TIMEOUT_MS) {
                     collectProactiveReply(config, systemPrompt, turns)
                 }
                 if (content.isBlank()) {
-                    lastError = "模型返回了空内容"
+                    lastError = trAnywhere("模型返回了空内容")
                 } else if (isProactivePassReply(content)) {
                     return ProactiveReplyResult.Silent
                 } else {
                     return ProactiveReplyResult.Reply(content)
                 }
             } catch (timeout: TimeoutCancellationException) {
-                lastError = "请求超时"
+                lastError = trAnywhere("请求超时")
             } catch (ce: CancellationException) {
                 throw ce
             } catch (failure: GenerationFailure) {
                 lastError = failure.error
                 if (!failure.retryable) return ProactiveReplyResult.Failure(lastError)
             } catch (aiError: AiException) {
-                lastError = aiError.message ?: "请求失败"
+                lastError = aiError.message ?: trAnywhere("请求失败")
                 if (!aiError.retryable) return ProactiveReplyResult.Failure(lastError)
             } catch (t: Throwable) {
-                lastError = "生成失败：${t.message ?: t.javaClass.simpleName}"
+                lastError = trAnywhere("生成失败：%1\$s", t.message ?: t.javaClass.simpleName)
             }
             if (attempt < PROACTIVE_MAX_RETRIES) delay(PROACTIVE_RETRY_DELAY_MS)
         }
@@ -197,7 +200,7 @@ class ChatEngine(
             when (event) {
                 is AiStreamEvent.Text -> output.append(event.delta)
                 is AiStreamEvent.ToolCalls ->
-                    throw GenerationFailure("主动消息不允许调用工具", retryable = false)
+                    throw GenerationFailure(trAnywhere("主动消息不允许调用工具"), retryable = false)
                 is AiStreamEvent.Finished -> finishReason = event.reason
             }
         }
@@ -229,9 +232,9 @@ class ChatEngine(
                     replyTo = userMessage.id,
                     retryCount = 0,
                     modelLabel = config.model,
-                    error = "生成失败：$message",
+                    error = trAnywhere("生成失败：%1\$s", message),
                 )
-                notify(sessionId, if (keptPartial) "生成中断，已保留已生成内容" else "生成失败：$message")
+                notify(sessionId, if (keptPartial) trAnywhere("生成中断，已保留已生成内容") else trAnywhere("生成失败：%1\$s", message))
             }
         }
         // 先登记再启动：即使任务在 start 前被取消或同步结束，完成回调也能正确清理状态
@@ -256,8 +259,8 @@ class ChatEngine(
         config: AiConfig,
     ) {
         validateAiConfig(config)?.let { problem ->
-            appendFailure(sessionId, userMessage.id, 0, config.model, "无法发送：$problem")
-            notify(sessionId, "无法发送：$problem")
+            appendFailure(sessionId, userMessage.id, 0, config.model, trAnywhere("无法发送：%1\$s", problem))
+            notify(sessionId, trAnywhere("无法发送：%1\$s", problem))
             return
         }
 
@@ -268,9 +271,9 @@ class ChatEngine(
         val isImageTurn = userMessage.imagePath != null
         val model = if (hasImage) config.effectiveVisionModel.trim() else config.model.trim()
         if (hasImage && model.isBlank()) {
-            val problem = "当前未配置视图模型，请在「设置 → 模型服务」中填写支持图片输入的模型"
+            val problem = trAnywhere("当前未配置视图模型，请在「设置 → 模型服务」中填写支持图片输入的模型")
             appendFailure(sessionId, userMessage.id, 0, config.model, problem)
-            notify(sessionId, "未配置视图模型，无法识别图片")
+            notify(sessionId, trAnywhere("未配置视图模型，无法识别图片"))
             return
         }
         val effectiveConfig = config.copy(model = model)
@@ -288,6 +291,7 @@ class ChatEngine(
         }
         val sessionMessages = repository.messagesBySession.value[sessionId].orEmpty()
         val systemPrompt = buildSystemPrompt(
+            english = isEnglishNow(),
             session = session,
             profile = profileRepository.profile.value,
             nowMillis = clock(),
@@ -314,7 +318,7 @@ class ChatEngine(
                 // 回复已完整结束：后台增量压缩较早的会话内容为本会话长期记忆，不阻塞 UI，也不影响重试
                 scheduleMemoryUpdate(sessionId, config)
                 if (attempt > 0) {
-                    notify(sessionId, if (isImageTurn) "视图模型重试成功" else "重试成功")
+                    notify(sessionId, if (isImageTurn) trAnywhere("视图模型重试成功") else trAnywhere("重试成功"))
                 }
                 return
             } catch (ce: CancellationException) {
@@ -328,13 +332,13 @@ class ChatEngine(
                     _generating.update { map ->
                         map[sessionId]?.let { map + (sessionId to it.copy(retryCount = next, model = model)) } ?: map
                     }
-                    val prefix = if (isImageTurn) "识图请求失败" else "请求失败"
-                    notify(sessionId, "$prefix，正在自动重试（$next/$MAX_REPLY_RETRIES）…")
+                    val prefix = if (isImageTurn) trAnywhere("识图请求失败") else trAnywhere("请求失败")
+                    notify(sessionId, trAnywhere("%1\$s，正在自动重试（%2\$d/%3\$d）…", prefix, next, MAX_REPLY_RETRIES))
                     delay(RETRY_DELAY_MS)
                     attempt = next
                 } else {
                     val finalError = if (failure.retryable && attempt >= MAX_REPLY_RETRIES) {
-                        "${failure.error}（已自动重试 $MAX_REPLY_RETRIES 次）"
+                        trAnywhere("%1\$s（已自动重试 %2\$d 次）", failure.error, MAX_REPLY_RETRIES)
                     } else {
                         failure.error
                     }
@@ -342,10 +346,10 @@ class ChatEngine(
                     notify(
                         sessionId,
                         when {
-                            keptPartial -> "生成中断，已保留已生成内容"
+                            keptPartial -> trAnywhere("生成中断，已保留已生成内容")
                             failure.retryable && attempt >= MAX_REPLY_RETRIES ->
-                                "已自动重试 $MAX_REPLY_RETRIES 次，仍然失败"
-                            else -> "请求失败：${failure.error.take(36)}"
+                                trAnywhere("已自动重试 %1\$d 次，仍然失败", MAX_REPLY_RETRIES)
+                            else -> trAnywhere("请求失败：%1\$s", failure.error.take(36))
                         },
                     )
                     return
@@ -406,7 +410,7 @@ class ChatEngine(
 
         suspend fun ensureSessionAlive() {
             if (repository.sessions.value.none { it.id == sessionId }) {
-                throw CancellationException("会话已删除")
+                throw CancellationException(trAnywhere("会话已删除"))
             }
         }
 
@@ -490,7 +494,7 @@ class ChatEngine(
                 }
                 if (toolRound >= MAX_TOOL_ROUNDS) {
                     throw GenerationFailure(
-                        "工具调用轮数已达上限（$MAX_TOOL_ROUNDS 轮），已停止",
+                        trAnywhere("工具调用轮数已达上限（%1\$d 轮），已停止", MAX_TOOL_ROUNDS),
                         retryable = false,
                     )
                 }
@@ -527,7 +531,7 @@ class ChatEngine(
                     if (messageId == null) {
                         messageId = appendActive("", toolCalls = listOf(record))
                         if (messageId == null) {
-                            throw GenerationFailure("无法保存工具调用记录", retryable = false)
+                            throw GenerationFailure(trAnywhere("无法保存工具调用记录"), retryable = false)
                         }
                         activeId = messageId
                     } else {
@@ -537,16 +541,16 @@ class ChatEngine(
                     }
                     val startedNs = System.nanoTime()
                     val result: McpToolCallResult = if (binding == null) {
-                        McpToolCallResult("未知工具：${call.name}", isError = true)
+                        McpToolCallResult(trAnywhere("未知工具：%1\$s", call.name), isError = true)
                     } else {
                         try {
                             mcpClientManager?.callTool(binding.tool, call.arguments)
-                                ?: McpToolCallResult("MCP 服务未初始化", isError = true)
+                                ?: McpToolCallResult(trAnywhere("MCP 服务未初始化"), isError = true)
                         } catch (ce: CancellationException) {
                             throw ce
                         } catch (t: Throwable) {
                             McpToolCallResult(
-                                "工具调用失败：${t.message ?: t.javaClass.simpleName}",
+                                trAnywhere("工具调用失败：%1\$s", t.message ?: t.javaClass.simpleName),
                                 isError = true,
                             )
                         }
@@ -554,7 +558,7 @@ class ChatEngine(
                     val durationMs = (System.nanoTime() - startedNs) / 1_000_000
                     val storedResult = truncateForStorage(
                         result.text.trim().ifBlank {
-                            if (result.isError) "工具返回错误" else "（工具返回为空）"
+                            if (result.isError) trAnywhere("工具返回错误") else trAnywhere("（工具返回为空）")
                         },
                     )
                     val finishedRecord = record.copy(
@@ -601,7 +605,7 @@ class ChatEngine(
                     emittedAny = true
                 }
                 if (!emittedAny) {
-                    throw GenerationFailure("模型返回了空内容", retryable = true)
+                    throw GenerationFailure(trAnywhere("模型返回了空内容"), retryable = true)
                 }
             } else {
                 if (activeId != null) {
@@ -609,7 +613,7 @@ class ChatEngine(
                         msg.copy(content = msg.content.trim(), status = MessageStatus.COMPLETED)
                     }
                 } else {
-                    throw GenerationFailure("模型返回了空内容", retryable = true)
+                    throw GenerationFailure(trAnywhere("模型返回了空内容"), retryable = true)
                 }
             }
         } catch (ce: CancellationException) {
@@ -617,10 +621,10 @@ class ChatEngine(
         } catch (failure: GenerationFailure) {
             throw failure
         } catch (aiError: AiException) {
-            throw GenerationFailure(aiError.message ?: "请求失败", aiError.retryable)
+            throw GenerationFailure(aiError.message ?: trAnywhere("请求失败"), aiError.retryable)
         } catch (t: Throwable) {
             val message = t.message?.takeIf { it.isNotBlank() } ?: t.javaClass.simpleName
-            throw GenerationFailure("生成失败：$message", retryable = true)
+            throw GenerationFailure(trAnywhere("生成失败：%1\$s", message), retryable = true)
         }
     }
 
@@ -680,7 +684,7 @@ class ChatEngine(
         if (text.length <= MAX_TOOL_RESULT_STORAGE_CHARS) {
             text
         } else {
-            text.take(MAX_TOOL_RESULT_STORAGE_CHARS) + "\n…（内容过长，已截断）"
+            text.take(MAX_TOOL_RESULT_STORAGE_CHARS) + trAnywhere("\n…（内容过长，已截断）")
         }
 
     /** 把仍在调用中的工具记录标记为中断，避免停止/失败后卡片一直转圈 */
@@ -707,17 +711,19 @@ class ChatEngine(
 
     /** 把 MCP 工具结果转成回传给模型的内容：明确错误标记并限制长度，避免撑爆上下文 */
     private fun toolResultForModel(result: McpToolCallResult): String {
-        val body = result.text.trim().ifBlank { if (result.isError) "工具返回错误" else "（工具返回为空）" }
+        val body = result.text.trim().ifBlank { if (result.isError) trAnywhere("工具返回错误") else trAnywhere("（工具返回为空）") }
         val prefixed = if (result.isError) {
-            val stripped = body.removePrefix("工具调用失败：").removePrefix("工具返回错误")
-            if (stripped.isBlank() || stripped != body) body else "工具返回错误：$body"
+            val failurePrefix = trAnywhere("工具调用失败：")
+            val errorText = trAnywhere("工具返回错误")
+            val stripped = body.removePrefix(failurePrefix).removePrefix(errorText)
+            if (stripped.isBlank() || stripped != body) body else trAnywhere("工具返回错误：%1\$s", body)
         } else {
             body
         }
         return if (prefixed.length <= MAX_TOOL_RESULT_CHARS) {
             prefixed
         } else {
-            prefixed.take(MAX_TOOL_RESULT_CHARS) + "\n…（内容过长，已截断）"
+            prefixed.take(MAX_TOOL_RESULT_CHARS) + trAnywhere("\n…（内容过长，已截断）")
         }
     }
 
@@ -739,7 +745,7 @@ class ChatEngine(
         modelLabel: String,
         error: String,
     ): Boolean {
-        settleRunningTools(sessionId, replyTo, "生成中断")
+        settleRunningTools(sessionId, replyTo, trAnywhere("生成中断"))
         val assistants = repository.messagesBySession.value[sessionId].orEmpty().filter {
             it.role == MessageRole.Assistant && it.replyTo == replyTo
         }
@@ -781,7 +787,7 @@ class ChatEngine(
 
     /** 取消时保留已生成的分段 / 半截内容并标记为已停止 */
     private fun finalizeStopped(sessionId: String, replyTo: String) {
-        settleRunningTools(sessionId, replyTo, "已停止")
+        settleRunningTools(sessionId, replyTo, trAnywhere("已停止"))
         val messages = repository.messagesBySession.value[sessionId].orEmpty()
         val assistantMessages = messages.filter {
             it.role == MessageRole.Assistant && it.replyTo == replyTo &&
@@ -805,14 +811,14 @@ class ChatEngine(
         when (reason?.trim()?.lowercase()) {
             null, "", "stop", "end_turn" -> Unit
             "tool_calls", "tool_use" ->
-                throw GenerationFailure("模型调用了工具但调用信息不完整，正在重试", retryable = true)
+                throw GenerationFailure(trAnywhere("模型调用了工具但调用信息不完整，正在重试"), retryable = true)
             "length", "max_tokens" ->
-                throw GenerationFailure("回复达到长度上限被截断，内容不完整", retryable = true)
+                throw GenerationFailure(trAnywhere("回复达到长度上限被截断，内容不完整"), retryable = true)
             "content_filter" ->
-                throw GenerationFailure("回复被服务商的内容安全策略截断", retryable = false)
+                throw GenerationFailure(trAnywhere("回复被服务商的内容安全策略截断"), retryable = false)
             "repetition_truncation" ->
                 throw GenerationFailure(
-                    "服务商检测到重复内容并截断了回复，请重试或开始新对话",
+                    trAnywhere("服务商检测到重复内容并截断了回复，请重试或开始新对话"),
                     retryable = false,
                 )
             else -> Unit
@@ -826,9 +832,9 @@ class ChatEngine(
         } ?: return null
         val text = first.content.trim().replace(WHITESPACE_REGEX, " ").take(FIRST_MESSAGE_PROMPT_CHARS)
         return when {
-            text.isNotEmpty() && first.imagePath != null -> "$text（并附有一张图片）"
+            text.isNotEmpty() && first.imagePath != null -> trAnywhere("%1\$s（并附有一张图片）", text)
             text.isNotEmpty() -> text
-            else -> "（用户发送了一张图片）"
+            else -> trAnywhere("（用户发送了一张图片）")
         }
     }
 
@@ -892,8 +898,8 @@ class ChatEngine(
                 }
                 val textContent = rawText.ifEmpty {
                     when {
-                        imageDataUrl != null -> "请看这张图片"
-                        imagePath != null -> "[图片]"
+                        imageDataUrl != null -> trAnywhere("请看这张图片")
+                        imagePath != null -> "[%1\$s]".let { trAnywhere("图片") }.let { "[$it]" }
                         else -> ""
                     }
                 }
@@ -921,12 +927,12 @@ class ChatEngine(
                     )
                     toolCalls.forEach { call ->
                         val rawResult = call.result.orEmpty().trim().ifBlank {
-                            if (call.status == ToolCallStatus.ERROR) "工具返回错误" else "（工具返回为空）"
+                            if (call.status == ToolCallStatus.ERROR) trAnywhere("工具返回错误") else trAnywhere("（工具返回为空）")
                         }
                         val resultText = if (rawResult.length <= MAX_TOOL_HISTORY_RESULT_CHARS) {
                             rawResult
                         } else {
-                            rawResult.take(MAX_TOOL_HISTORY_RESULT_CHARS) + "\n…（历史工具结果已截断）"
+                            rawResult.take(MAX_TOOL_HISTORY_RESULT_CHARS) + trAnywhere("\n…（历史工具结果已截断）")
                         }
                         turns += AiTurn(role = "tool", content = resultText, toolCallId = call.id)
                     }
@@ -943,29 +949,44 @@ class ChatEngine(
 
     private fun buildProactiveTriggerPrompt(nowMillis: Long, lastUserAt: Long?): String {
         val zone = ZoneId.systemDefault()
+        val english = isEnglishNow()
+        val pattern = if (english) "MMM d, yyyy HH:mm EEEE" else "yyyy年M月d日 HH:mm EEEE"
+        val locale = if (english) Locale.ENGLISH else Locale.CHINA
         val timeText = Instant.ofEpochMilli(nowMillis).atZone(zone)
-            .format(DateTimeFormatter.ofPattern("yyyy年M月d日 HH:mm EEEE", Locale.CHINA))
+            .format(DateTimeFormatter.ofPattern(pattern, locale))
         val since = if (lastUserAt == null) {
-            "你们还没有聊过"
+            trAnywhere("你们还没有聊过")
         } else {
             val minutes = ((nowMillis - lastUserAt).coerceAtLeast(0L) / 60_000L)
             when {
-                minutes < 1 -> "刚刚"
-                minutes < 60 -> "${minutes} 分钟前"
-                minutes < 24 * 60 -> "${minutes / 60} 小时前"
-                else -> "${minutes / (24 * 60)} 天前"
+                minutes < 1 -> trAnywhere("刚刚")
+                minutes < 60 -> trAnywhere("%1\$d 分钟前", minutes)
+                minutes < 24 * 60 -> trAnywhere("%1\$d 小时前", minutes / 60)
+                else -> trAnywhere("%1\$d 天前", minutes / (24 * 60))
             }
         }
         return buildString {
-            append("【主动消息触发】\n")
-            append("现在是 ").append(timeText).append("。\n")
-            append("距离用户上次发言：").append(since).append("。\n")
-            append("这是一次由你主动发起的对话，不是回复用户。请结合角色设定、当前时间和本会话长期记忆，自然发一条简短的主动消息。\n")
-            append("要求：\n")
-            append("- 不要复述、总结或追问上一轮已经说过的内容；\n")
-            append("- 不要提及系统、触发、定时、提示词或“主动消息功能”；\n")
-            append("- 不要用责怪、卖惨、冷落之类的话催用户回复，也不要连续追问；\n")
-            append("- 如果没有合适的新话题，只回复 [PASS]。")
+            if (english) {
+                append("[Proactive message trigger]\n")
+                append("Current time is ").append(timeText).append(".\n")
+                append("Time since the user's last message: ").append(since).append(".\n")
+                append("You are starting this conversation proactively; this is not a reply to the user. Considering your character, the current time, and this chat's long-term memory, naturally send one short proactive message in the app's language (English).\n")
+                append("Rules:\n")
+                append("- Do not repeat, summarize, or follow up on what was already said last turn;\n")
+                append("- Do not mention the system, triggers, scheduling, prompts, or the “proactive messaging feature”;\n")
+                append("- Do not pressure the user with blame, guilt-tripping, or coldness, and do not keep asking follow-up questions;\n")
+                append("- If there is no good new topic, reply with only [PASS].")
+            } else {
+                append("【主动消息触发】\n")
+                append("现在是 ").append(timeText).append("。\n")
+                append("距离用户上次发言：").append(since).append("。\n")
+                append("这是一次由你主动发起的对话，不是回复用户。请结合角色设定、当前时间和本会话长期记忆，自然发一条简短的主动消息。\n")
+                append("要求：\n")
+                append("- 不要复述、总结或追问上一轮已经说过的内容；\n")
+                append("- 不要提及系统、触发、定时、提示词或“主动消息功能”；\n")
+                append("- 不要用责怪、卖惨、冷落之类的话催用户回复，也不要连续追问；\n")
+                append("- 如果没有合适的新话题，只回复 [PASS]。")
+            }
         }
     }
 

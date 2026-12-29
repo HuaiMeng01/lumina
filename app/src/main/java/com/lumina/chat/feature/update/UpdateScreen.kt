@@ -1,5 +1,6 @@
 package com.lumina.chat.feature.update
 
+import com.lumina.chat.core.i18n.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -123,10 +124,10 @@ fun UpdateScreen(
 
     val busy = state is UpdateState.Checking || state is UpdateState.Downloading
     val buttonText = when (state) {
-        UpdateState.Checking -> "正在检查"
-        is UpdateState.Downloading -> "正在下载"
-        is UpdateState.Ready -> "安装更新"
-        else -> "检查更新"
+        UpdateState.Checking -> tr("正在检查")
+        is UpdateState.Downloading -> tr("正在下载")
+        is UpdateState.Ready -> tr("安装更新")
+        else -> tr("检查更新")
     }
     val activeListState = if (showChangelog) logListState else homeListState
     val activeRelease = when (val current = state) {
@@ -137,7 +138,7 @@ fun UpdateScreen(
     }
 
     GlassPage(
-        title = if (showChangelog) "更新日志" else "更新",
+        title = if (showChangelog) tr("更新日志") else tr("更新"),
         subtitle = "",
         backdrop = backdrop,
         scrollBehavior = scrollBehavior,
@@ -242,7 +243,7 @@ private fun UpdateHomeContent(
                     insideMargin = PaddingValues(LuminaTokens.Spacing.xl),
                 ) {
                     Text(
-                        text = if (loading) "正在获取更新日志…" else "暂无更新日志",
+                        text = if (loading) tr("正在获取更新日志…") else tr("暂无更新日志"),
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
@@ -280,7 +281,7 @@ private fun UpdateLogContent(
                     insideMargin = PaddingValues(LuminaTokens.Spacing.xl),
                 ) {
                     Text(
-                        text = if (loading) "正在获取更新日志…" else "暂无更新日志",
+                        text = if (loading) tr("正在获取更新日志…") else tr("暂无更新日志"),
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     )
@@ -309,7 +310,7 @@ private fun UpdateHeroCard(
     val count = release?.let { changelogCount(it.changelog) } ?: 0
     val meta = buildList {
         if (date.isNotBlank()) add(date)
-        if (count > 0) add("共 $count 项")
+        if (count > 0) add(tr("共 %1\$d 项", count))
     }.joinToString(" · ")
     val highlighted = state is UpdateState.Available ||
         state is UpdateState.Downloading ||
@@ -399,8 +400,8 @@ private fun UpdateHeroCard(
 
                 val metaText = when {
                     meta.isNotBlank() -> meta
-                    loading -> "正在获取版本信息…"
-                    else -> "检查更新以获取版本信息"
+                    loading -> tr("正在获取版本信息…")
+                    else -> tr("检查更新以获取版本信息")
                 }
                 Text(
                     text = metaText,
@@ -421,7 +422,7 @@ private fun UpdateHeroCard(
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "更新日志",
+                            text = tr("更新日志"),
                             style = MiuixTheme.textStyles.body2,
                             color = colors.onSurfaceVariantSummary,
                         )
@@ -503,7 +504,7 @@ private fun ReleaseCard(
         Spacer(Modifier.height(LuminaTokens.Spacing.md))
         if (lines.isEmpty()) {
             Text(
-                text = "暂无更新说明",
+                text = tr("暂无更新说明"),
                 style = MiuixTheme.textStyles.body2,
                 color = colors.onSurfaceVariantSummary,
             )
@@ -556,22 +557,23 @@ private fun ReleaseCard(
     }
 }
 
+@Composable
 private fun statusLabel(state: UpdateState, loading: Boolean): String = when (state) {
     UpdateState.Idle -> when {
-        loading -> "正在获取"
-        BuildConfig.DEBUG -> "开发版本"
-        else -> "已是最新"
+        loading -> tr("正在获取")
+        BuildConfig.DEBUG -> tr("开发版本")
+        else -> tr("已是最新")
     }
-    UpdateState.Checking -> "正在检查"
-    is UpdateState.Available -> "发现新版本"
+    UpdateState.Checking -> tr("正在检查")
+    is UpdateState.Available -> tr("发现新版本")
     is UpdateState.Downloading -> if (state.progress >= 0f) {
-        "下载中 ${(state.progress.coerceIn(0f, 1f) * 100).toInt()}%"
+        tr("下载中 %1\$d%%", (state.progress.coerceIn(0f, 1f) * 100).toInt())
     } else {
-        "下载中"
+        tr("下载中")
     }
-    is UpdateState.Ready -> "更新已下载"
-    UpdateState.UpToDate -> if (BuildConfig.DEBUG) "开发版本" else "已是最新"
-    is UpdateState.Failed -> "检查失败"
+    is UpdateState.Ready -> tr("更新已下载")
+    UpdateState.UpToDate -> if (BuildConfig.DEBUG) tr("开发版本") else tr("已是最新")
+    is UpdateState.Failed -> tr("检查失败")
 }
 
 private data class ChangelogLine(

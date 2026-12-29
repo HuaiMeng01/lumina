@@ -1,5 +1,8 @@
 package com.lumina.chat.feature.settings
 
+import com.lumina.chat.core.i18n.trAnywhere
+import com.lumina.chat.data.label
+import com.lumina.chat.core.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -84,8 +87,8 @@ fun ModelServiceScreen(
                     testing = false
                     testResult = when (result) {
                         is ConnectionTestResult.Success ->
-                            "连接成功\n延迟：${result.latencyMs} ms\n模型回复：${result.replyPreview}"
-                        is ConnectionTestResult.Failure -> "连接失败\n${result.message}"
+                            trAnywhere("连接成功\n延迟：%1\$d ms\n模型回复：%2\$s", result.latencyMs, result.replyPreview)
+                        is ConnectionTestResult.Failure -> trAnywhere("连接失败\n%1\$s", result.message)
                     }
                     showTestDialog = true
                 }
@@ -132,7 +135,7 @@ fun ModelServiceScreen(
         ) {
             item(key = "config_title") {
                 SmallTitle(
-                    text = "模型配置",
+                    text = tr("模型配置"),
                     insideMargin = PaddingValues(start = 6.dp, top = 8.dp, bottom = 2.dp),
                 )
             }
@@ -151,7 +154,7 @@ fun ModelServiceScreen(
                     )
                     LuminaListRow(
                         title = SettingsCatalog.item(SettingsCatalog.ID_CHAT_BASE_URL).title,
-                        subtitle = config.baseUrl.ifBlank { "未填写" },
+                        subtitle = config.baseUrl.ifBlank { tr("未填写") },
                         showChevron = true,
                         onClick = { editField = EditField.BaseUrl },
                     )
@@ -163,7 +166,7 @@ fun ModelServiceScreen(
                     )
                     LuminaListRow(
                         title = SettingsCatalog.item(SettingsCatalog.ID_CHAT_MODEL).title,
-                        subtitle = config.model.ifBlank { "未填写" },
+                        subtitle = config.model.ifBlank { tr("未填写") },
                         showChevron = true,
                         onClick = { editField = EditField.Model },
                     )
@@ -172,7 +175,7 @@ fun ModelServiceScreen(
 
             item(key = "vision_title") {
                 SmallTitle(
-                    text = "视图模型（识图）",
+                    text = tr("视图模型（识图）"),
                     insideMargin = PaddingValues(start = 6.dp, top = 10.dp, bottom = 2.dp),
                 )
             }
@@ -183,21 +186,21 @@ fun ModelServiceScreen(
                 ) {
                     LuminaSwitchRow(
                         title = SettingsCatalog.item(SettingsCatalog.ID_CHAT_VISION_REUSE).title,
-                        summary = "识图时使用主模型",
+                        summary = tr("识图时使用主模型"),
                         checked = config.reusesMainModelForVision,
                         onCheckedChange = { settings.setReuseMainModelForVision(it) },
                     )
                     if (config.reusesMainModelForVision) {
                         LuminaListRow(
                             title = SettingsCatalog.item(SettingsCatalog.ID_CHAT_VISION_MODEL).title,
-                            subtitle = "主模型：${config.model.ifBlank { "未设置" }}",
-                            value = "沿用主模型",
+                            subtitle = tr("主模型：%1\$s", config.model.ifBlank { tr("未设置") }),
+                            value = tr("沿用主模型"),
                             showChevron = false,
                         )
                     } else {
                         LuminaListRow(
                             title = SettingsCatalog.item(SettingsCatalog.ID_CHAT_VISION_MODEL).title,
-                            subtitle = config.visionModel.ifBlank { "未设置" },
+                            subtitle = config.visionModel.ifBlank { tr("未设置") },
                             showChevron = true,
                             onClick = { editField = EditField.VisionModel },
                         )
@@ -207,7 +210,7 @@ fun ModelServiceScreen(
 
             item(key = "test_title") {
                 SmallTitle(
-                    text = "连接",
+                    text = tr("连接"),
                     insideMargin = PaddingValues(start = 6.dp, top = 10.dp, bottom = 2.dp),
                 )
             }
@@ -218,11 +221,11 @@ fun ModelServiceScreen(
                 ) {
                     LuminaListRow(
                         title = SettingsCatalog.item(SettingsCatalog.ID_CHAT_TEST).title,
-                        subtitle = "验证当前配置是否可用",
+                        subtitle = tr("验证当前配置是否可用"),
                         value = when {
-                            testing -> "测试中…"
-                            config.isConfigured -> "验证配置"
-                            else -> "未配置完整"
+                            testing -> tr("测试中…")
+                            config.isConfigured -> tr("验证配置")
+                            else -> tr("未配置完整")
                         },
                         showChevron = true,
                         onClick = runConnectionTest,
@@ -234,17 +237,17 @@ fun ModelServiceScreen(
 
     val field = editField
     val fieldTitle = when (field) {
-        EditField.BaseUrl -> "API 地址"
-        EditField.ApiKey -> "API Key"
-        EditField.Model -> "主模型"
-        EditField.VisionModel -> "视图模型"
+        EditField.BaseUrl -> tr("API 地址")
+        EditField.ApiKey -> tr("API Key")
+        EditField.Model -> tr("主模型")
+        EditField.VisionModel -> tr("视图模型")
         null -> ""
     }
     val fieldLabel = when (field) {
-        EditField.BaseUrl -> "例如 https://api.deepseek.com/v1"
-        EditField.ApiKey -> "留空则保持不变"
-        EditField.Model -> "模型名称"
-        EditField.VisionModel -> "支持图片的模型名称"
+        EditField.BaseUrl -> tr("例如 https://api.deepseek.com/v1")
+        EditField.ApiKey -> tr("留空则保持不变")
+        EditField.Model -> tr("模型名称")
+        EditField.VisionModel -> tr("支持图片的模型名称")
         null -> ""
     }
     val fieldInitial = when (field) {
@@ -261,12 +264,12 @@ fun ModelServiceScreen(
         title = fieldTitle,
         label = fieldLabel,
         initialValue = fieldInitial,
-        confirmText = "保存",
+        confirmText = tr("保存"),
         onConfirm = { value ->
             when (field) {
                 EditField.BaseUrl -> settings.setBaseUrl(value)
                 EditField.ApiKey -> if (value.isNotBlank() && !settings.setApiKey(value)) {
-                    saveError = "API Key 保存失败，请检查系统密钥存储后重试"
+                    saveError = trAnywhere("API Key 保存失败，请检查系统密钥存储后重试")
                 }
                 EditField.Model -> settings.setModel(value)
                 EditField.VisionModel -> if (value.isNotBlank()) settings.setVisionModel(value)
@@ -279,7 +282,7 @@ fun ModelServiceScreen(
         show = showTestDialog,
         onDismissRequest = { showTestDialog = false },
         backdrop = backdrop,
-        title = "测试连接",
+        title = tr("测试连接"),
         summary = testResult,
     )
 
@@ -287,16 +290,17 @@ fun ModelServiceScreen(
         show = saveError != null,
         onDismissRequest = { saveError = null },
         backdrop = backdrop,
-        title = "保存失败",
+        title = tr("保存失败"),
         summary = saveError.orEmpty(),
     )
 }
 
 private enum class EditField { BaseUrl, ApiKey, Model, VisionModel }
 
+@Composable
 private fun providerSummary(provider: AiProvider): String = when (provider) {
-    AiProvider.DeepSeek -> "DeepSeek 官方接口"
-    AiProvider.SiliconFlow -> "硅基流动开放平台"
-    AiProvider.MiMo -> "小米 MiMo 开放平台"
-    AiProvider.Custom -> "自定义接口"
+    AiProvider.DeepSeek -> tr("DeepSeek 官方接口")
+    AiProvider.SiliconFlow -> tr("硅基流动开放平台")
+    AiProvider.MiMo -> tr("小米 MiMo 开放平台")
+    AiProvider.Custom -> tr("自定义接口")
 }

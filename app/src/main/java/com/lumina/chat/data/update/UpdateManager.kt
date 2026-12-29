@@ -1,5 +1,6 @@
 package com.lumina.chat.data.update
 
+import com.lumina.chat.core.i18n.trAnywhere
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -114,7 +115,7 @@ class UpdateManager(context: Context) {
 
     fun checkManually() {
         if (BuildConfig.DEBUG) {
-            reportFailure("当前版本不支持应用内更新")
+            reportFailure(trAnywhere("当前版本不支持应用内更新"))
             return
         }
         val current = _state.value
@@ -171,7 +172,7 @@ class UpdateManager(context: Context) {
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                _state.value = UpdateState.Failed("下载失败，请稍后重试")
+                _state.value = UpdateState.Failed(trAnywhere("下载失败，请稍后重试"))
                 _promptVisible.value = true
             }
         }
@@ -188,7 +189,7 @@ class UpdateManager(context: Context) {
         val ready = _state.value as? UpdateState.Ready ?: return false
         val apk = File(ready.apkPath)
         if (!apk.exists()) {
-            reportFailure("安装包已失效，请重新检查更新")
+            reportFailure(trAnywhere("安装包已失效，请重新检查更新"))
             return false
         }
         return try {
@@ -205,7 +206,7 @@ class UpdateManager(context: Context) {
             appContext.startActivity(intent)
             true
         } catch (_: Exception) {
-            reportFailure("无法打开安装程序，请稍后重试")
+            reportFailure(trAnywhere("无法打开安装程序，请稍后重试"))
             false
         }
     }
@@ -233,7 +234,7 @@ class UpdateManager(context: Context) {
                 if (!VersionCompare.isNewer(latest.versionName, BuildConfig.VERSION_NAME)) {
                     FetchResult.UpToDate
                 } else if (latest.apkUrl == null) {
-                    FetchResult.Failure("最新版本缺少安装包")
+                    FetchResult.Failure(trAnywhere("最新版本缺少安装包"))
                 } else {
                     FetchResult.Available(latest)
                 }
@@ -251,7 +252,7 @@ class UpdateManager(context: Context) {
                 .build()
             apiClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                    return@withContext FeedResult.Failure("检查失败，请稍后重试")
+                    return@withContext FeedResult.Failure(trAnywhere("检查失败，请稍后重试"))
                 }
                 val body = response.body?.string().orEmpty()
                 val array = JSONArray(body)
@@ -264,7 +265,7 @@ class UpdateManager(context: Context) {
                     .distinctBy { it.versionName }
                     .sortedWith { a, b -> VersionCompare.compare(b.versionName, a.versionName) }
                 if (releases.isEmpty()) {
-                    FeedResult.Failure("暂无可用的版本信息")
+                    FeedResult.Failure(trAnywhere("暂无可用的版本信息"))
                 } else {
                     FeedResult.Success(releases)
                 }
@@ -272,7 +273,7 @@ class UpdateManager(context: Context) {
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            FeedResult.Failure("检查失败，请检查网络后重试")
+            FeedResult.Failure(trAnywhere("检查失败，请检查网络后重试"))
         }
     }
 
@@ -289,7 +290,7 @@ class UpdateManager(context: Context) {
         return AppUpdateInfo(
             versionName = version,
             tagName = tag,
-            changelog = release.optString("body").trim().ifBlank { "暂无更新说明" },
+            changelog = release.optString("body").trim().ifBlank { trAnywhere("暂无更新说明") },
             apkUrl = asset?.downloadUrl,
             apkSizeBytes = asset?.sizeBytes,
             publishedAt = publishedAt,

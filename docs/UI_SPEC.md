@@ -1,6 +1,6 @@
 # Lumina UI 规范
 
-> 版本：v1.1.0　UI 引擎：Miuix 0.9.5-beta03（`miuix-ui` / `miuix-glass` / `miuix-icons`）
+> 版本：v1.1.2　UI 引擎：Miuix 0.9.5-beta03（`miuix-ui` / `miuix-glass` / `miuix-icons`）
 > 适用代码：`app/src/main/java/com/lumina/chat/core/designsystem/` 与全部 `feature/`
 
 ---
@@ -51,7 +51,7 @@ Box(fillMaxSize)
 
 | 场景 | 高级材质 开启 | 高级材质 关闭 |
 | --- | --- | --- |
-| 顶栏 `GlassTopAppBar` | 传全局 `style / material / stroke` + 当前页 `backdrop` | `backdrop = null` → 组件纯色 fallback |
+| 顶栏 `GlassTopAppBar` | 传全局 `style / material / stroke` + 当前页 `backdrop`，并开启 `progressiveBlur` 让滚动后的顶栏呈现渐进模糊带与圆形玻璃按钮（柔光玻璃更通透、轻柔透砂更雾白） | `backdrop = null` → 组件纯色 fallback |
 | 底部导航 `GlassNavigationBar` | 传全局 `style / material` + 当前页 `backdrop` | `backdrop = null`、`material = null` → 纯色胶囊 |
 | FAB `GlassFloatingActionButton` | 全局 `style / stroke` + 由全局材质按材质风格派生主色玻璃 `material`（柔光玻璃主色层 55%，轻柔透砂 72%，保留模糊 / 折射层次） | `backdrop = null` → `fill = primary` 主色实心圆 |
 | 图标按钮 `GlassIconButton` | 全局 `style / material` + 传入或继承的 `backdrop` | `backdrop = null` → 纯色按钮 |
@@ -164,6 +164,8 @@ val surfaceModifier = if (spec.advanced) {
 | `Medium` | 240 ms | 新页淡入 + 缩放（`0.985 → 1.0`） |
 | `Slow` | 360 ms | 保留给大范围转场 |
 | `Ambient` | 24000 ms | 壁纸光球漂移一个往返 |
+| `AuroraColor` | 6000 ms | 应用详情极光暖色 ↔ 冷色色板渐变半周期 |
+| `AuroraDrift` | 12000 ms | 应用详情极光色团椭圆漂移半周期 |
 
 ### 3.5 透明度 `Alpha`
 
@@ -248,6 +250,7 @@ val surfaceModifier = if (spec.advanced) {
 | 组件 | 文件 | 签名要点 | 用途 |
 | --- | --- | --- | --- |
 | `GlassPage` | `component/GlassPage.kt` | `(title, subtitle, backdrop, scrollBehavior, isContentScrolled, modifier, expandable=true, reserveBottomNav=true, onBack=null, actions, topContent=null, topContentHeight=0.dp, floatingActionButton, bottomBar, overlay=null, content: (PaddingValues) -> Unit)` | 所有页面的唯一骨架；`topContent` 为独立玻璃层，跟随顶栏高度贴在顶栏底部并计入内容顶部留白；`overlay` 放在所有玻璃层之上 |
+| `LuminaScrollHeaderPage` | `component/LuminaScrollHeaderPage.kt` | `(title, titleAlpha: () -> Float, backdrop, isContentScrolled, modifier, reserveBottomNav=true, navigationIcon, actions, overlay, content: (PaddingValues) -> Unit)` | 可滚动大标题页面骨架（设置首页）：大标题与列表放在同一滚动内容里，和卡片一起滚动；不使用 `ExitUntilCollapsedScrollBehavior` 预折叠顶栏。滚动后由 `isContentScrolled` 触发 Miuix 原生 `GlassTopAppBar`（`expandable=false`、紧凑高度、保留 `progressiveBlur` 原生渐进模糊带；`overlay` 位于顶栏之上，吸顶搜索栏不会被模糊带裁切）并按 `titleAlpha` 淡入居中标题；`overlay` 放采样层之上的悬浮玻璃控件（如搜索框） |
 | `LuminaGlassIconButton` | 同上 | `(onClick, icon: ImageVector, contentDescription, modifier, backdrop: Backdrop?=null, size=44.dp, enabled=true)` | 顶栏返回 / 操作图标（自动继承顶栏采样） |
 | `LuminaGlassFab` | 同上 | `(onClick, backdrop, icon, contentDescription, modifier)` | 玻璃悬浮主按钮（主色） |
 | `LuminaGlassFloatingActionBar` | `component/LuminaFloatingActionBar.kt` | `(text, onClick, backdrop, modifier, enabled, outSidePadding)` | 底部悬浮主操作条：`GlassFloatingToolbar` 主色玻璃胶囊 + 透明 Miuix `Button`，放在 `GlassPage.bottomBar` 插槽，避让导航栏与输入法 |
@@ -262,11 +265,13 @@ val surfaceModifier = if (spec.advanced) {
 | `LuminaActionDialog` | `component/LuminaDialogs.kt` | `(show, onDismissRequest, backdrop, title, actions: List<LuminaDialogAction>, onAction)` | 玻璃操作列表弹窗（会话「更多」：重命名 / 删除） |
 | `LuminaAvatar` | `component/LuminaAvatar.kt` | `(size, presetIndex, photoPath=null, modifier)` | 圆形头像：优先本地相册照片（`BitmapFactory.decodeFile`），否则 6 个 emoji 渐变预设（🌙🦊🍀🌤🌸🌊） |
 | `LuminaIconTile` | `component/LuminaListRow.kt` | `(icon: ImageVector, tint: Color, size=34.dp)` | 设置彩色圆角方块图标（圆角为边长 30%，白色图标） |
-| `LuminaListRow` | `component/LuminaListRow.kt` | `(title, modifier, subtitle=null, value=null, valueModifier=Modifier, leading=null, showChevron=false, onClick=null)` | 设置列表行：可点击时使用 Miuix `BasicComponent`（`startAction` / `endActions` + 整行按压反馈）；纯展示行保留静态 `Row`。左图标/自定义 leading + 标题（有 subtitle 用 `title3`，否则 `body1`）+ 可选右侧值 + 箭头 |
+| `LuminaListRow` | `component/LuminaListRow.kt` | `(title, modifier, subtitle=null, value=null, valueModifier=Modifier, titleColor=null, valueColor=null, leading=null, showChevron=false, onClick=null)` | 设置列表行：可点击时使用 Miuix `BasicComponent`（`startAction` / `endActions` + 整行按压反馈）；纯展示行保留静态 `Row`。左图标/自定义 leading + 标题（有 subtitle 用 `title3`，否则 `body1`）+ 可选右侧值 + 箭头 |
 | `LuminaSwitchRow` | `component/LuminaListRow.kt` | `(title, summary, checked, onCheckedChange, modifier=Modifier)` | 开关设置行：Miuix `BasicComponent`（标题 + 说明 + 整行点击切换）+ `endActions` 内 Miuix `Switch`，替代各页手写 `Row + Switch` |
 | `LuminaSearchField` | `component/LuminaSearchField.kt` | `(state: TextFieldState, modifier, placeholder="搜索系统设置项", readOnly=false, onKeyboardAction=null, interactionSource=null)` | 设置搜索框：Miuix `TextField(state=…)`，圆角 23dp，背景 `secondaryContainer`，聚焦主色描边；前 Search，有内容且非只读时后 Clear（`state.clearText()`）；支持只读展示态与键盘搜索动作 |
-| `LuminaGlassSearchField` | `component/LuminaGlassSearchField.kt` | `(state: TextFieldState, backdrop, modifier, placeholder="搜索", readOnly=false, onKeyboardAction=null, interactionSource=null)` | 固定悬浮玻璃搜索框（高 46dp、圆角 23dp）：`LuminaGlassContainer` + Miuix `GlassTextField`，作为独立玻璃层放入 `GlassPage.topContent`，内容滚过时透出模糊背景 |
-| `LuminaHeroDetailPage` | `component/LuminaHeroDetail.kt` | `(title, backdrop, topBarProgress, topBarScrim, heroAlpha, onBack, modifier, content: BoxScope.() -> Unit)` | 动态极光详情页骨架：采样层录制「底色 + 动态极光 + 内容」，玻璃层为自定义顶栏（玻璃返回圆钮 + 居中标题 `alpha = topBarProgress` + 底色 `alpha = topBarScrim`，两个进度独立传入以错开时机）；`heroAlpha` 控制极光背景淡出 |
+| `LuminaGlassSearchField` | `component/LuminaGlassSearchField.kt` | `(state: TextFieldState, backdrop, modifier, placeholder="搜索", readOnly=false, onKeyboardAction=null, interactionSource=null, fieldModifier=Modifier)` | 悬浮玻璃搜索框（高 48dp、圆角 24dp，取 `LuminaTokens.Size.SearchFieldHeight`）：`LuminaGlassContainer` + Miuix `GlassTextField`；普通态作为 `LuminaScrollHeaderPage.overlay` 与列表一起滚动，到达紧凑顶栏下方后吸顶保持可见（Nexio 设置页行为），搜索激活态放在 `LuminaGlassSearchLayer.overlay` 中，内容滚过时透出模糊背景；`fieldModifier` 用于给内部输入框挂 `focusRequester` |
+| `LuminaGlassSearchLayer` | `component/LuminaGlassSearchLayer.kt` | `(alpha=1f, content: @Composable () -> Unit, overlay: @Composable (LayerBackdrop) -> Unit)` | 全屏搜索页玻璃壳：把 `AmbientWallpaper + content` 录进独立背板并按 `alpha` 淡入（`graphicsLayer{alpha}.layerBackdrop`），再把背板交给 `overlay` 渲染玻璃搜索框 / 圆形玻璃关闭钮，避免激活搜索后玻璃退化为纯色块；feature 层不自行创建或录制 backdrop |
+| `LuminaHeroDetailPage` | `component/LuminaHeroDetail.kt` | `(title, titleAlpha, auroraAlpha, backdrop, onBack, modifier, content: BoxScope.() -> Unit)` | 动态极光详情页骨架：底层「页面底色 + 极光（`auroraAlpha` 控制淡出）+ 内容」录制进 `backdrop`；极光在粉紫暖色与蓝紫冷色两套色板间以 6s 半周期渐变、色团 12s 漂移，随滚动淡出为纯页面底色；顶栏完全使用 Miuix 原生 `GlassTopAppBar`（`progressiveBlur`、始终悬浮的圆形玻璃返回键、居中标题 `titleAlpha`、渐进模糊带），透传全局 `style / material / stroke` |
+| `LuminaRepoSheet` | `component/LuminaRepoSheet.kt` | `(show, onDismissRequest, backdrop, onOpenGithub, onOpenGitee)` | 底部项目仓库玻璃弹层：`GlassBottomSheet` + 居中标题「项目仓库」+ GitHub / Gitee 圆形矢量图标入口 + 全宽「完成」按钮 |
 | `LuminaHeroWordmark` | `component/LuminaHeroDetail.kt` | `(text, modifier)` | 紫粉蓝渐变品牌字（深浅色两套渐变，designsystem 内固定色值） |
 | `LuminaInfoDialog` | `component/GlassPage.kt` | `(show, onDismissRequest, backdrop, title, summary, confirmText="知道了")` | 单按钮信息弹窗（`GlassDialog` + 全宽主按钮），应用详情只读说明 |
 | `LuminaEditDialog` | `component/LuminaDialogs.kt` | `(show, onDismissRequest, backdrop, title, label, initialValue, confirmText="确定", validate: ((String)->String?)?=null, onConfirm: (String)->Unit)` | 单行文本编辑玻璃弹窗（Miuix TextField + GlassDialogButton）；可选 `validate` 校验失败时显示错误提示并阻止关闭 |
@@ -331,10 +336,10 @@ val surfaceModifier = if (spec.advanced) {
 - **新增设置项必须先注册进 `items` 并补齐中英文 `keywords`**；页面与搜索共用同一份数据，天然可被搜到。
 
 **8.4.1 设置首页 `SettingsScreen(backdrop, themeState, onOpenPage, onSearchActiveChange)`**
-- `GlassPage` 大标题（`expandable=true`，`reserveBottomNav=true`），顶栏「设置」。
-- **搜索形变（HyperOS 搜索页）**：普通态列表首项是只读 `LuminaSearchField`（`placeholder="搜索系统设置项"`）+ 透明 clickable 覆盖层。
-  - 点击后 `searchActive=true`，`progress = animateFloatAsState(tween(320, FastOutSlowInEasing))`：搜索框顶层浮层通过 `offset + width` 从列表内位置**平滑上移并收窄**至顶部（`statusBarTop + 12dp`，宽 = 屏宽 − 16dp×2 − 44dp 关闭钮 − 10dp 间距）；右侧 44dp 圆形 `secondaryContainer` 关闭钮（`MiuixIcons.Close`）随进度淡入；底层设置页 `graphicsLayer { alpha = 1f - progress }` 淡出。
-  - 搜索内容层在 `searchActive || progress > 0.001f` 时以 `colors.surface` 铺底、`alpha = progress` 淡入，内部 `imePadding()` 适配键盘；进入后延迟请求焦点并调 `keyboardController.show()` 自动弹键盘。
+- 使用 `LuminaScrollHeaderPage`（`reserveBottomNav=true`）：`title="设置"`，`titleAlpha` 由 `listState` 滚动偏移计算（约 20dp 起淡入、24dp 内淡完；大标题在 0~20dp 滚动区间先淡出，避免滚入顶栏后与紧凑标题重影）；`isContentScrolled = firstVisibleItemIndex > 0 || firstVisibleItemScrollOffset > 20dp`。大标题「设置」（`MiuixTheme.textStyles.title1`）、搜索栏占位与下方设置卡片同处一个 `LazyColumn`，滚动时同步移动，不再先单独折叠顶栏；搜索栏与首张卡片间距为列表 `verticalArrangement = spacedBy(16dp)`。滚动后原生 `GlassTopAppBar` 才显示紧凑居中标题与渐进模糊带（材质样式由全局 `LocalLuminaGlassSpec` 下发，高级材质关闭时退化为纯色带）。
+- **搜索形变（HyperOS 搜索页）**：普通态 `LuminaScrollHeaderPage.overlay` 中渲染只读 `LuminaGlassSearchField`（`placeholder="搜索设置"`，玻璃胶囊，位于采样层之外）+ 透明 clickable 覆盖层；其纵向位置由 `listState` 滚动偏移与表头占位反推的静止坐标驱动 `Modifier.offset { }`：静止时随列表同步上移，到达紧凑顶栏下方（statusTop + TopBarCollapsed）后吸顶保持可见，内容从其下方滚过。
+  - 点击后 `searchActive=true`，`progress = animateFloatAsState(tween(320, FastOutSlowInEasing))`：同一枚 `LuminaGlassSearchField` 在顶层浮层通过 `offset + width` 从当前列表内位置（`inlineRect`，滚动后点击也连续）**平滑上移并收窄**至顶部（`statusBarTop + 12dp`，宽 = 屏宽 − 16dp×2 − 44dp 关闭钮 − 10dp 间距）；右侧 44dp `LuminaGlassIconButton`（`MiuixIcons.Close`）从右侧滑入；底层设置页 `graphicsLayer { alpha = 1f - progress }` 淡出。
+  - 搜索态整体由 `LuminaGlassSearchLayer` 承载：采样层为 `AmbientWallpaper + SearchBody`（独立 backdrop，按 `progress` 淡入），玻璃搜索框与玻璃关闭按钮位于 overlay 中，直接采样搜索页壁纸与滚过搜索框下方的内容，**激活态不再退化为纯色 `LuminaSearchField` / `colors.surface` 铺底**；内部 `imePadding()` 适配键盘，进入后延迟请求焦点并调 `keyboardController.show()` 自动弹键盘。
   - 关闭方式：圆形 X、系统返回（`BackHandler`）、点击结果跳转、切换 Tab；退出时把非空关键词写入历史、清空输入、清焦点并收起键盘，通知 `LuminaApp` 恢复底部导航。
 - 搜索内容：
   1. 关键词为空 → 「搜索记录」`SmallTitle` + `FlowRow` 流式白色胶囊 chips（`surfaceContainer`，圆角 22dp，内边距 20dp × 11dp；点击即写入输入框并搜索）+ 有历史时居中「清除搜索记录」。
@@ -372,7 +377,8 @@ val surfaceModifier = if (spec.advanced) {
   - **服务器列表**：顶部说明（Streamable HTTP、允许局域网明文 `http://`、`127.0.0.1` 指手机自身）；空状态卡片 +「新建服务器」主按钮；右下 `LuminaGlassFab`（`Add`）。条目卡片 `LuminaCard` 内 `LuminaListRow`（名称、地址、右侧状态「未连接 / 连接中… / N 个工具 / 连接失败」+ 箭头）+ 失败中文原因或工具名摘要（最多 4 个）+ `LuminaSwitchRow`「启用」；禁用时显示「已停用，不会出现在对话的可调用工具列表中」。进入列表时自动连接启用且未连接（Disconnected）的服务器；打开关闭开关即时保存并连接/断开。
   - **新建 / 编辑页**：顶部标题「新建服务器 / 编辑服务器」；「服务器」卡包含名称 `TextField`（计数 /40）、服务器地址 `TextField`（如 `http://192.168.1.5:3000/mcp`）、鉴权单行 `TextField`（placeholder「Authorization: Bearer xxx」，说明冒号前为请求头名、留空无鉴权、整行加密保存）；「状态」卡包含 `LuminaSwitchRow`「启用这个服务器」与 `LuminaListRow`「连接诊断」（点击用当前未保存输入测试并展示「连接成功 · 协议 · 延迟 · 服务名/版本 + 工具列表」或红色中文失败原因，如鉴权失败 / 路径 404 / 无法连接 / 超时）；**底部悬浮主操作条** `LuminaGlassFloatingActionBar`「保存并连接」放在 `GlassPage.bottomBar` 插槽（不随内容滚动，`windowInsetsPadding(navigationBars ∪ ime)` 避让导航栏与输入法，列表底部预留 `InputBar + lg` 避免最后一项被遮挡；Miuix `GlassFloatingToolbar` 主色玻璃胶囊 + 透明 Miuix `Button`，主色层比 FAB 更实以保文字对比度，高级材质关闭时退回主色纯色胶囊；保存后由 `McpClientManager.connectAsync` 在独立作用域握手并返回列表）；编辑态 `TextButton`「删除这个服务器」→ `LuminaConfirmDialog(destructive=true)`；页尾说明第一版协议边界。
   - 所有 MCP 文案、图标、卡片均为 Miuix 原生组件与 `MiuixIcons.Link`，不新增玻璃组件或裸色值。
-- `AppDetailScreen`：精简为「我的设备」式极光页：`LuminaHeroDetailPage` + 固定渐变字「Lumina」与版本号 + 上滑错峰淡出；下方基础信息卡（版本 · BuildType / UI 引擎 / 最低系统，静态行 + 「开源许可」可点击行，走 Miuix `BasicComponent`）与页脚「Made with Miuix」。
+- `AppDetailScreen`：动态极光关于页：`LuminaHeroDetailPage` + 顶部固定绘制应用图标 + 渐变字「Lumina」与版本号（列表首项使用 200dp 等高占位），随滚动按「版本号 0~40dp → Lumina 28~88dp → 应用图标 68~132dp」依次缩小并淡出（smoothstep，缩放 1→0.78/0.76/0.74，层级高于滚动卡片避免被裁切）；全屏极光在粉紫 ↔ 蓝紫之间以 6s 半周期较快变色、色团 12s 漂移，随滚动淡出为页面底色（底部为纯白 / 深灰底，底部预留 160dp 让 hero 完全滑出顶栏）；顶栏使用 Miuix 原生 `GlassTopAppBar`（`progressiveBlur`，顶部即显示圆形玻璃返回键，居中「应用详情」标题随滚动淡入，配合渐进模糊带；材质与描边按全局 `LuminaGlassSpec` 切换）。下方两张 `LuminaCard(containerAlpha = FrostedCard)` 半透明卡片：第一张为「项目仓库（点击弹出 `LuminaRepoSheet` 底部玻璃弹层：GitHub / Gitee + 完成）/ 开源协议（Apache-2.0，进入开源许可）/ 隐私政策（红字「已同意」，进入 `PrivacyPolicyScreen`）/ UI 引擎 / 最低系统」，第二张为可折叠「特别致谢」（Miuix / Jetpack Compose / OkHttp / Kotlin / WorkManager，默认展开，蓝字署名 + 右对齐作者）。
+  - **隐私政策**：`PrivacyPolicyScreen`（`GlassPage(expandable=false, reserveBottomNav=false)` + `LazyColumn`），按「概述 / 本地保存的数据 / API Key 与鉴权信息 / 网络请求 / 权限说明 / 你的选择 / 政策更新」说明本地存储、Android Keystore AES-256-GCM 加密、模型/MCP/Gitee 更新联网与系统权限，内容与实现一致；`BackHandler` 与顶栏返回回到应用详情。
   - **开源许可**：点击后在 `AppDetailScreen` 内切换为 `OpenSourceLicensesScreen`（`GlassPage(expandable=false, reserveBottomNav=false)` + `LazyColumn`），按「界面与框架 / 网络 / 测试（不随应用分发）」分组展示各组件名称、版本与许可（Miuix / Compose / AndroidX / Kotlin & Coroutines / OkHttp / Okio 为 Apache-2.0，JUnit 4 为 EPL-1.0）；底部 `TextButton`「查看 Apache License 2.0 许可全文」打开 `https://www.apache.org/licenses/LICENSE-2.0`。`BackHandler` 与顶栏返回都回到应用详情。
 - `LiveNotificationScreen`「实况通知」：`GlassPage(expandable=false, reserveBottomNav=false, onBack)` + `LazyColumn`，沿用 `LuminaCard` + `LuminaListRow`，自上而下：
   1. **AI 回复实况通知**卡：`LuminaSwitchRow`（标题 + 两行说明「生成回复时在状态栏、锁屏与通知抽屉显示实时进度」+ Miuix `Switch`，即时写入 `LiveNotificationController.setEnabled`）。
@@ -452,10 +458,11 @@ val surfaceModifier = if (spec.advanced) {
 | `preview-personalization.png` | 应用个性化（浅色，主题双预览卡 + 高级材质 + 材质风格 + 动态取色） |
 | `preview-personalization-dark.png` | 应用个性化（深色，深色模式选中） |
 | `preview-chatsettings.png` | 对话与模型：服务商 / API 地址 / API Key（密文状态）/ 模型 / 测试连接 / 分段回复开关 / 消息存储 |
-| `preview-appdetail.png` | 应用详情顶部：动态极光背景 + 渐变 `Lumina` 品牌字 + 基础信息卡 / 参数卡（浅色） |
-| `preview-appdetail-mid.png` | 应用详情中间滚动：大字原位渐隐、居中标题已淡入、顶栏未铺底色、极光背景仍可见、首卡上移少许（浅色） |
-| `preview-appdetail-scrolled.png` | 应用详情滚到底部：极光淡出、玻璃返回圆钮 + 居中标题、纯灰底白卡 + 底部入口卡 |
-| `preview-appdetail-dark.png` | 应用详情深色顶部：深紫 / 蓝 / 玫红极光 + 浅色渐变品牌字 + 深灰卡片 |
+| `preview-appdetail.png` | 应用详情顶部：常驻流动极光背景 + 渐变 `Lumina` 品牌字 + 项目仓库 / 开源协议 / 隐私政策（红字「已同意」）/ 参数卡（浅色） |
+| `preview-appdetail-mid.png` | 应用详情中间滚动：大字原位渐隐、居中标题淡入、玻璃顶栏渐变带与背景模糊开始出现、极光背景保持可见（浅色） |
+| `preview-appdetail-scrolled.png` | 应用详情滚到底部：极光背景仍持续流动、圆形玻璃返回键 + 居中标题 + 模糊玻璃顶栏、半透明卡片 + 特别致谢 |
+| `preview-appdetail-dark.png` | 应用详情深色顶部：深紫 / 蓝 / 玫红动画极光 + 浅色渐变品牌字 + 深灰卡片 |
+| `preview-repo-sheet.png` | 应用详情点击项目仓库：底部玻璃弹层「项目仓库」+ GitHub / Gitee 圆形图标 + 全宽「完成」按钮 |
 | `preview-chat.png` | 会话页（浅色，用户主色气泡 + AI 分段白色气泡 + Markdown/代码块 + 顶栏渐变遮罩 + 玻璃输入栏） |
 | `preview-roleprompts-settings.png` | 设置首页新增「角色提示词」入口（橙色 Create 图标，显示已保存数量 `1 个`） |
 | `preview-roleprompts-list.png` | 角色提示词列表（名称 + 提示词预览 + 认知模式标签「单独填写」） |

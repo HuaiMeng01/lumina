@@ -1,5 +1,6 @@
 package com.lumina.chat.feature.settings
 
+import com.lumina.chat.core.i18n.tr
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -28,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import com.lumina.chat.core.designsystem.component.GlassPage
 import com.lumina.chat.core.designsystem.component.LuminaAvatar
@@ -104,6 +106,7 @@ fun ProfileScreen(
     val scrollBehavior = MiuixScrollBehavior()
     val colors = MiuixTheme.colorScheme
     val haptics = LocalLuminaHaptics.current
+    val english = com.lumina.chat.core.i18n.appLocaleIsEnglish(LocalConfiguration.current.locales)
 
     GlassPage(
         title = SettingsPage.Profile.title,
@@ -127,7 +130,7 @@ fun ProfileScreen(
                 ),
         ) {
             SmallTitle(
-                text = "基础资料",
+                text = tr("基础资料"),
                 insideMargin = PaddingValues(start = 6.dp, top = 12.dp, bottom = 4.dp),
             )
             LuminaCard(
@@ -167,7 +170,7 @@ fun ProfileScreen(
 
             Spacer(Modifier.size(LuminaTokens.Spacing.sm))
             SmallTitle(
-                text = "详细资料",
+                text = tr("详细资料"),
                 insideMargin = PaddingValues(start = 6.dp, top = 12.dp, bottom = 4.dp),
             )
             LuminaCard(
@@ -191,7 +194,7 @@ fun ProfileScreen(
                         activeDialog = ProfileDialog.GENDER
                     },
                     endActions = {
-                        RowValue(text = profile.gender, showChevron = true)
+                        RowValue(text = tr(profile.gender), showChevron = true)
                     },
                 )
                 BasicComponent(
@@ -201,7 +204,7 @@ fun ProfileScreen(
                         activeDialog = ProfileDialog.COUNTRY
                     },
                     endActions = {
-                        RowValue(text = profile.country, showChevron = false)
+                        RowValue(text = tr(profile.country), showChevron = false)
                     },
                 )
             }
@@ -235,7 +238,7 @@ fun ProfileScreen(
         onDismissRequest = { if (activeDialog == ProfileDialog.NICKNAME) activeDialog = ProfileDialog.NONE },
         backdrop = backdrop,
         title = nicknameItem.title,
-        label = "输入昵称",
+        label = tr("输入昵称"),
         initialValue = profile.nickname,
         onConfirm = { value ->
             repository.update(profile.copy(nickname = value.take(UserProfile.MAX_NICKNAME_LENGTH)))
@@ -246,9 +249,9 @@ fun ProfileScreen(
         onDismissRequest = { if (activeDialog == ProfileDialog.EMAIL) activeDialog = ProfileDialog.NONE },
         backdrop = backdrop,
         title = emailItem.title,
-        label = "输入邮箱",
+        label = tr("输入邮箱"),
         initialValue = profile.email,
-        validate = { UserProfile.emailError(it) },
+        validate = { UserProfile.emailError(it, english = english) },
         onConfirm = { value ->
             repository.update(profile.copy(email = value.trim()))
         },
@@ -258,7 +261,7 @@ fun ProfileScreen(
         onDismissRequest = { if (activeDialog == ProfileDialog.GENDER) activeDialog = ProfileDialog.NONE },
         backdrop = backdrop,
         title = genderItem.title,
-        options = UserProfile.GENDERS,
+        options = UserProfile.GENDERS.map { tr(it) },
         selectedIndex = UserProfile.GENDERS.indexOf(profile.gender),
         onSelect = { index ->
             repository.update(profile.copy(gender = UserProfile.GENDERS[index]))
@@ -269,7 +272,7 @@ fun ProfileScreen(
         onDismissRequest = { if (activeDialog == ProfileDialog.COUNTRY) activeDialog = ProfileDialog.NONE },
         backdrop = backdrop,
         title = countryItem.title,
-        options = UserProfile.COUNTRIES,
+        options = UserProfile.COUNTRIES.map { tr(it) },
         selectedIndex = UserProfile.COUNTRIES.indexOf(profile.country),
         onSelect = { index ->
             repository.update(profile.copy(country = UserProfile.COUNTRIES[index]))

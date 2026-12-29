@@ -1,5 +1,6 @@
 package com.lumina.chat.core.designsystem.component
 
+import com.lumina.chat.core.i18n.tr
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,22 +30,24 @@ import top.yukonga.miuix.kmp.icon.extended.Clear
 import top.yukonga.miuix.kmp.icon.extended.Search
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-private val SearchFieldHeight = 46.dp
-private val SearchFieldCornerRadius = 23.dp
+private val SearchFieldHeight = LuminaTokens.Size.SearchFieldHeight
+private val SearchFieldCornerRadius = LuminaTokens.Size.SearchFieldHeight / 2
 
 /**
  * 悬浮在内容之上的玻璃搜索框：外层 [LuminaGlassContainer] 采背景模糊，内层 Miuix [GlassTextField]。
- * 放在 [GlassPage] 的 `topContent` 固定槽位（独立玻璃层），列表滚动时能从搜索框下方穿透并被模糊。
+ * 放在采样层之外（如 [LuminaScrollHeaderPage] 的 `overlay` 或搜索激活态的 `LuminaGlassSearchLayer`），
+ * 列表滚动时内容从搜索框下方穿过并被实时模糊。
  */
 @Composable
 fun LuminaGlassSearchField(
     state: TextFieldState,
     backdrop: LayerBackdrop,
     modifier: Modifier = Modifier,
-    placeholder: String = "搜索",
+    placeholder: String = tr("搜索"),
     readOnly: Boolean = false,
     onKeyboardAction: KeyboardActionHandler? = null,
     interactionSource: MutableInteractionSource? = null,
+    fieldModifier: Modifier = Modifier,
 ) {
     val colors = MiuixTheme.colorScheme
     val hasText = state.text.isNotEmpty()
@@ -57,7 +60,7 @@ fun LuminaGlassSearchField(
     ) {
         GlassTextField(
             state = state,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().then(fieldModifier),
             insideMargin = DpSize(15.dp, 12.dp),
             colors = GlassTextFieldDefaults.textFieldColors(backgroundColor = Color.Transparent),
             cornerRadius = SearchFieldCornerRadius,
@@ -89,7 +92,7 @@ fun LuminaGlassSearchField(
                     ) {
                         Icon(
                             imageVector = MiuixIcons.Clear,
-                            contentDescription = "清除搜索",
+                            contentDescription = tr("清除搜索"),
                             tint = colors.onSurfaceVariantSummary,
                             modifier = Modifier.size(18.dp),
                         )

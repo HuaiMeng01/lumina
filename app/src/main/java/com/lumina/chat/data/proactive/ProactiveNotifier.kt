@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import com.lumina.chat.MainActivity
 import com.lumina.chat.R
 import com.lumina.chat.data.LiveNotificationController
+import com.lumina.chat.core.i18n.trAnywhere
 
 /**
  * 主动消息系统通知。
@@ -33,10 +34,10 @@ class ProactiveNotifier(context: Context) {
     fun ensureChannel() {
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "主动消息",
+            trAnywhere("主动消息"),
             NotificationManager.IMPORTANCE_HIGH,
         ).apply {
-            description = "AI 主动发来的消息"
+            description = trAnywhere("AI 主动发来的消息")
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         }
         manager.createNotificationChannel(channel)

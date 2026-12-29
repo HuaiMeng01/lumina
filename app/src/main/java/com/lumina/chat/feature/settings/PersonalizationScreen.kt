@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.lumina.chat.core.designsystem.component.GlassPage
@@ -28,6 +29,8 @@ import com.lumina.chat.core.designsystem.theme.AppThemeState
 import com.lumina.chat.core.designsystem.theme.MaterialStyle
 import com.lumina.chat.core.designsystem.theme.ThemeMode
 import com.lumina.chat.core.designsystem.token.LuminaTokens
+import com.lumina.chat.core.i18n.AppLanguage
+import com.lumina.chat.core.i18n.tr
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
@@ -51,6 +54,11 @@ fun PersonalizationScreen(
 ) {
     val listState = rememberLazyListState()
     val scrollBehavior = MiuixScrollBehavior()
+    val context = LocalContext.current
+    val currentLanguage = AppLanguage.current(context)
+    val languages = AppLanguage.entries
+    val languageItem = SettingsCatalog.item(SettingsCatalog.ID_LANGUAGE)
+    val languageDropdown = rememberLuminaDropdownState()
     val autoDarkItem = SettingsCatalog.item(SettingsCatalog.ID_AUTO_DARK)
     val advancedItem = SettingsCatalog.item(SettingsCatalog.ID_ADVANCED_MATERIAL)
     val materialItem = SettingsCatalog.item(SettingsCatalog.ID_MATERIAL_STYLE)
@@ -74,11 +82,23 @@ fun PersonalizationScreen(
         onBack = onBack,
         overlay = {
             LuminaDropdownPopup(
+                state = languageDropdown,
+                backdrop = backdrop,
+                options = languages.map { language ->
+                    LuminaDropdownOption(
+                        text = tr(language.labelZh),
+                        summary = tr(language.summaryZh),
+                    )
+                },
+                selectedIndex = languages.indexOf(currentLanguage),
+                onSelect = { index -> AppLanguage.apply(context, languages[index]) },
+            )
+            LuminaDropdownPopup(
                 state = materialDropdown,
                 backdrop = backdrop,
                 options = materialStyles.map { style ->
                     LuminaDropdownOption(
-                        text = style.label,
+                        text = tr(style.labelZh),
                         summary = materialStyleSummary(style),
                     )
                 },
@@ -102,7 +122,7 @@ fun PersonalizationScreen(
         ) {
             item(key = "section_appearance") {
                 SmallTitle(
-                    text = "外观",
+                    text = tr("外观"),
                     insideMargin = PaddingValues(start = 4.dp, top = 4.dp, bottom = 2.dp),
                 )
             }
@@ -127,13 +147,29 @@ fun PersonalizationScreen(
                     }
                     if (themeState.autoDarkMode) {
                         Text(
-                            text = "跟随系统：${if (systemDark) "深色" else "浅色"}",
+                            text = if (systemDark) tr("跟随系统：深色") else tr("跟随系统：浅色"),
                             style = MiuixTheme.textStyles.footnote2,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
+                }
+            }
+
+            item(key = SettingsCatalog.ID_LANGUAGE) {
+                LuminaCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    insideMargin = PaddingValues(horizontal = LuminaTokens.Spacing.card, vertical = 4.dp),
+                ) {
+                    LuminaListRow(
+                        title = languageItem.title,
+                        value = tr(currentLanguage.labelZh),
+                        valueModifier = Modifier.luminaDropdownAnchorValue(languageDropdown),
+                        showChevron = true,
+                        modifier = Modifier.luminaDropdownAnchorRow(languageDropdown),
+                        onClick = { languageDropdown.expanded = true },
+                    )
                 }
             }
 
@@ -153,7 +189,7 @@ fun PersonalizationScreen(
 
             item(key = "section_material") {
                 SmallTitle(
-                    text = "材质与色彩",
+                    text = tr("材质与色彩"),
                     insideMargin = PaddingValues(start = 4.dp, top = 8.dp, bottom = 2.dp),
                 )
             }
@@ -171,7 +207,7 @@ fun PersonalizationScreen(
                     )
                     LuminaListRow(
                         title = materialItem.title,
-                        value = themeState.materialStyle.label,
+                        value = tr(themeState.materialStyle.labelZh),
                         valueModifier = Modifier.luminaDropdownAnchorValue(materialDropdown),
                         showChevron = true,
                         modifier = Modifier.luminaDropdownAnchorRow(materialDropdown),
@@ -196,7 +232,7 @@ fun PersonalizationScreen(
 
             item(key = "section_interaction") {
                 SmallTitle(
-                    text = "交互",
+                    text = tr("交互"),
                     insideMargin = PaddingValues(start = 4.dp, top = 8.dp, bottom = 2.dp),
                 )
             }
@@ -224,7 +260,8 @@ fun PersonalizationScreen(
     }
 }
 
+@Composable
 private fun materialStyleSummary(style: MaterialStyle): String = when (style) {
-    MaterialStyle.SoftGlass -> "通透玻璃质感"
-    MaterialStyle.SoftFrost -> "柔和磨砂质感"
+    MaterialStyle.SoftGlass -> tr("通透玻璃质感")
+    MaterialStyle.SoftFrost -> tr("柔和磨砂质感")
 }

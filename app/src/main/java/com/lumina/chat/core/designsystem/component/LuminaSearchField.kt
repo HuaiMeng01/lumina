@@ -1,5 +1,6 @@
 package com.lumina.chat.core.designsystem.component
 
+import com.lumina.chat.core.i18n.tr
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -33,7 +34,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 fun LuminaSearchField(
     state: TextFieldState,
     modifier: Modifier = Modifier,
-    placeholder: String = "搜索系统设置项",
+    placeholder: String = tr("搜索系统设置项"),
     readOnly: Boolean = false,
     onKeyboardAction: KeyboardActionHandler? = null,
     interactionSource: MutableInteractionSource? = null,
@@ -78,7 +79,7 @@ fun LuminaSearchField(
                 ) {
                     Icon(
                         imageVector = MiuixIcons.Clear,
-                        contentDescription = "清除搜索",
+                        contentDescription = tr("清除搜索"),
                         tint = colors.onSurfaceVariantSummary,
                         modifier = Modifier.size(18.dp),
                     )

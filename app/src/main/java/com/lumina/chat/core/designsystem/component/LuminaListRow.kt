@@ -74,6 +74,8 @@ fun LuminaListRow(
     subtitle: String? = null,
     value: String? = null,
     valueModifier: Modifier = Modifier,
+    titleColor: Color? = null,
+    valueColor: Color? = null,
     leading: (@Composable () -> Unit)? = null,
     showChevron: Boolean = false,
     onClick: (() -> Unit)? = null,
@@ -84,7 +86,7 @@ fun LuminaListRow(
             Text(
                 text = value,
                 style = MiuixTheme.textStyles.body2,
-                color = colors.onSurfaceVariantSummary,
+                color = valueColor ?: colors.onSurfaceVariantSummary,
                 maxLines = 1,
                 modifier = valueModifier,
             )
@@ -129,7 +131,7 @@ fun LuminaListRow(
                 Text(
                     text = title,
                     style = if (subtitle != null) MiuixTheme.textStyles.title3 else MiuixTheme.textStyles.body1,
-                    color = colors.onSurface,
+                    color = titleColor ?: colors.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

@@ -1,5 +1,6 @@
 package com.lumina.chat.core.designsystem.component
 
+import com.lumina.chat.core.i18n.tr
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -146,7 +147,7 @@ private fun MarkdownCodeBlock(language: String, code: String) {
                 modifier = Modifier.weight(1f),
             )
             TextButton(
-                text = if (copied) "已复制" else "复制",
+                text = if (copied) tr("已复制") else tr("复制"),
                 onClick = {
                     haptics.click()
                     copyText(context, code)

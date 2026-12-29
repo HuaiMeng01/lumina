@@ -1,5 +1,6 @@
 package com.lumina.chat.feature.settings
 
+import com.lumina.chat.core.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -68,7 +69,7 @@ fun ChatSettingsScreen(
                 ) {
                     LuminaSwitchRow(
                         title = SettingsCatalog.item(SettingsCatalog.ID_CHAT_SEGMENT).title,
-                        summary = "长回复拆成多条消息逐条发送",
+                        summary = tr("长回复拆成多条消息逐条发送"),
                         checked = config.segmentedReply,
                         onCheckedChange = { settings.setSegmentedReply(it) },
                     )
@@ -96,10 +97,10 @@ fun ChatSettingsScreen(
                 ) {
                     LuminaListRow(
                         title = SettingsCatalog.item(SettingsCatalog.ID_CHAT_STORAGE).title,
-                        value = "保存在本机",
+                        value = tr("保存在本机"),
                     )
                     Text(
-                        text = "会话、消息和照片保存在本机，清空或删除会话时会一并删除。",
+                        text = tr("会话、消息和照片保存在本机，清空或删除会话时会一并删除。"),
                         style = MiuixTheme.textStyles.body2,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         modifier = Modifier

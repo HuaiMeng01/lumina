@@ -1,5 +1,6 @@
 package com.lumina.chat.data.mcp
 
+import com.lumina.chat.core.i18n.trAnywhere
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -82,7 +83,7 @@ class McpClientManager(
         val lock = connectLocks.getOrPut(serverId) { Mutex() }
         return lock.withLock {
             val config = repository.find(serverId)
-                ?: return@withLock McpConnectionState.Failed("服务器不存在", clock())
+                ?: return@withLock McpConnectionState.Failed(trAnywhere("服务器不存在"), clock())
             if (!config.enabled) {
                 setState(serverId, McpConnectionState.Disconnected)
                 return@withLock McpConnectionState.Disconnected
@@ -173,45 +174,45 @@ class McpClientManager(
     /** 调用 MCP 工具；会话过期时自动重新 initialize 一次，失败统一转为可回传给模型的错误文本 */
     suspend fun callTool(tool: McpTool, argumentsJson: String): McpToolCallResult {
         val config = repository.find(tool.serverId)
-            ?: return McpToolCallResult("工具所在服务器已被删除", isError = true)
+            ?: return McpToolCallResult(trAnywhere("工具所在服务器已被删除"), isError = true)
         if (!config.enabled) {
-            return McpToolCallResult("工具所在服务器未启用", isError = true)
+            return McpToolCallResult(trAnywhere("工具所在服务器未启用"), isError = true)
         }
         var session = sessions[tool.serverId]
         if (session == null) {
             val state = connect(tool.serverId)
             if (state !is McpConnectionState.Connected) {
-                val reason = (state as? McpConnectionState.Failed)?.message ?: "未知错误"
-                return McpToolCallResult("无法连接 MCP 服务器：$reason", isError = true)
+                val reason = (state as? McpConnectionState.Failed)?.message ?: trAnywhere("未知错误")
+                return McpToolCallResult(trAnywhere("无法连接 MCP 服务器：%1\$s", reason), isError = true)
             }
             session = sessions[tool.serverId]
         }
         val activeSession = session
-            ?: return McpToolCallResult("MCP 会话不可用，请重新连接", isError = true)
+            ?: return McpToolCallResult(trAnywhere("MCP 会话不可用，请重新连接"), isError = true)
         return try {
             httpClient.callTool(activeSession, tool.name, argumentsJson)
         } catch (ce: CancellationException) {
             throw ce
         } catch (e: McpException) {
             if (!e.sessionExpired) {
-                return McpToolCallResult("工具调用失败：${e.message ?: "未知错误"}", isError = true)
+                return McpToolCallResult("工具调用失败：${e.message ?: trAnywhere("未知错误")}", isError = true)
             }
             sessions.remove(tool.serverId)
             val reconnected = connect(tool.serverId)
             val newSession = sessions[tool.serverId]
             if (reconnected !is McpConnectionState.Connected || newSession == null) {
-                val reason = (reconnected as? McpConnectionState.Failed)?.message ?: "未知错误"
-                return McpToolCallResult("MCP 会话已失效，重新连接失败：$reason", isError = true)
+                val reason = (reconnected as? McpConnectionState.Failed)?.message ?: trAnywhere("未知错误")
+                return McpToolCallResult(trAnywhere("MCP 会话已失效，重新连接失败：%1\$s", reason), isError = true)
             }
             try {
                 httpClient.callTool(newSession, tool.name, argumentsJson)
             } catch (ce: CancellationException) {
                 throw ce
             } catch (t: Throwable) {
-                McpToolCallResult("工具调用失败：${friendlyMessage(t)}", isError = true)
+                McpToolCallResult(trAnywhere("工具调用失败：%1\$s", friendlyMessage(t)), isError = true)
             }
         } catch (t: Throwable) {
-            McpToolCallResult("工具调用失败：${friendlyMessage(t)}", isError = true)
+            McpToolCallResult(trAnywhere("工具调用失败：%1\$s", friendlyMessage(t)), isError = true)
         }
     }
 
@@ -220,7 +221,7 @@ class McpClientManager(
     }
 
     private fun friendlyMessage(t: Throwable): String =
-        t.message?.takeIf { it.isNotBlank() } ?: "连接失败：${t.javaClass.simpleName}"
+        t.message?.takeIf { it.isNotBlank() } ?: trAnywhere("连接失败：%1\$s", t.javaClass.simpleName)
 
     private companion object {
         const val TOOLS_TTL_MS = 5 * 60 * 1000L

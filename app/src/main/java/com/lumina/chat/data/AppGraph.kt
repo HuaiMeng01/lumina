@@ -17,6 +17,8 @@ import com.lumina.chat.data.update.UpdateManager
  */
 object AppGraph {
     @Volatile
+    private var _appContext: Context? = null
+    @Volatile
     private var _profileRepository: UserProfileRepository? = null
     @Volatile
     private var _searchHistoryRepository: SearchHistoryRepository? = null
@@ -46,6 +48,11 @@ object AppGraph {
     private var _updateManager: UpdateManager? = null
     @Volatile
     private var _appForeground: Boolean = false
+
+    val appContext: Context
+        get() = checkNotNull(_appContext) { "AppGraph 尚未初始化：请先调用 AppGraph.init(context)" }
+
+    fun appContextOrNull(): Context? = _appContext
 
     val profileRepository: UserProfileRepository
         get() = checkNotNull(_profileRepository) { "AppGraph 尚未初始化：请先调用 AppGraph.init(context)" }
@@ -116,6 +123,7 @@ object AppGraph {
     @Synchronized
     fun init(context: Context) {
         val appContext = context.applicationContext
+        _appContext = appContext
         if (_profileRepository == null) {
             _profileRepository = UserProfileRepository(appContext)
         }

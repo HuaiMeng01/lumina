@@ -2,6 +2,7 @@
 
 基于 **Miuix 0.9.5-beta03** 与 **OS4 玻璃材质（miuix-glass）** 的 Android AI 聊天应用。已接入 OpenAI 兼容协议（内置 DeepSeek / 硅基流动 / 小米 MiMo / 自定义网关），API Key 通过 Android Keystore AES-256-GCM 密文保存，支持流式回复、测试连接、微信式分段逐条发送、失败自动重试（最多 5 次，Miuix Snackbar 轻提示重试状态）、停止生成、本地会话持久化与**发送照片**（OpenAI 多模态 `image_url`，相册选图后压缩存本机）。模型服务拆分为「主模型」与「视图模型（识图）」：可沿用主模型，也可单独指定支持图片输入的模型，含图片上下文时自动切换；设置分为「模型服务」（服务商 / 地址 / Key / 主模型 / 视图模型 / 测试连接）、「对话设置」（分段回复 / 时间感知 / 消息存储）、**「角色提示词」**（角色扮演：名称、角色提示词、对角色的用户认知可沿用「我的信息」的昵称/性别/国家或单独填写；新建对话时选择普通对话或已保存角色，会话保存创建时快照，修改/删除提示词不影响旧会话）与**「实况通知」**（AI 生成回复时自动发布原生进度通知：Android 16+ 请求系统置顶为 Live Updates 实况卡片，Android 13–15 回退为标准不确定进度通知；支持停止生成、后台完成通知与点击直达会话）；**模型服务商与材质风格**使用 Miuix `GlassDropdownPopup` 锚定式玻璃下拉菜单（选项主文案 + 副说明，选中项主色文字 + 对勾）。**MCP 工具调用**：支持添加多个远程 MCP 服务器（安卓可用的 Streamable HTTP，IP/域名 + 端口 + 路径，兼容 JSON / SSE 响应，允许局域网明文 `http://`），鉴权请求头整行 AES 加密保存；对话中模型可按需调用已启用服务器的工具，聊天页在 AI 气泡内以可展开的工具卡片展示调用中 / 成功 / 失败、参数与返回结果。
 
+- 中英双语：支持跟随系统 / 简体中文 / English 应用内切换（Android 13+ per-app language），界面、通知、错误提示与 AI 回复语言策略同步适配；桌面长按应用提供「新建对话 / 继续最近对话 / 模型服务」快捷方式。
 - 应用个性化：外观 / 材质与色彩 / 交互三个分区；支持**自动切换深色模式**（跟随系统深浅色）、**预测性返回**（系统边缘返回手势跟手预览上一页，松手完成、取消回弹）与**触感反馈**（点击、开关切换、底部导航滑动刻度、长按）；所有个性化选项经 `AppearanceRepository` 持久化到 SharedPreferences `lumina_appearance`，重启后保持。
 - MCP 工具调用：设置首页新增「MCP 服务」，支持多服务器管理、连接诊断、启用开关与「保存并连接」；对话最多连续 5 轮工具调用，系统提示词注入工具清单，工具结果实时回传模型继续作答；聊天页在 AI 气泡内展示可展开的工具调用卡片，并随消息持久化。
 - 主动消息：在「设置 › 主动消息」中开启后，按随机间隔向选中的会话发送消息（不调用 MCP）；支持独立通知渠道、未读红点、免打扰时段、每日上限、立即试一次、发送记录与清空记录。
@@ -69,7 +70,8 @@ app/src/main/java/com/lumina/chat/
 │   │       ├── GlassPage.kt            # GlassPage + 玻璃封装（IconButton/FAB/Container/NavBar/Dialog）
 │   │       ├── LuminaFloatingActionBar.kt # 底部悬浮玻璃主操作条（Miuix GlassFloatingToolbar + Button）
 │   │       ├── LuminaThemePreview.kt   # 浅色 / 深色主题预览卡（选中主色描边）
-│   │       ├── LuminaHeroDetail.kt     # 动态极光详情页骨架 + 渐变品牌字（应用详情）
+│   │       ├── LuminaHeroDetail.kt     # 动态极光详情页骨架（随滚动淡出为页面底色）+ Miuix 原生玻璃顶栏 + 渐变品牌字（应用详情）
+│   │       ├── LuminaRepoSheet.kt      # 项目仓库底部玻璃选择弹层（GitHub / Gitee + 完成）
 │   │       ├── LuminaCard.kt           # 内容卡片（非玻璃）
 │   │       ├── LuminaGlassInputBar.kt  # 聊天输入栏
 │   │       ├── LuminaAvatar.kt         # 头像（相册照片 / emoji 渐变预设）
@@ -131,7 +133,8 @@ app/src/main/java/com/lumina/chat/
         ├── ProactiveSettingsScreen.kt  # 主动消息（总开关 / 会话选择 / 频率 / 免打扰 / 通知 / 测试 / 记录）
         ├── RolePromptScreen.kt         # 角色提示词：列表 + 编辑器（名称 / 提示词 / 用户认知）
         ├── OpenSourceLicensesScreen.kt # 开源许可（应用详情子页：分组第三方组件与许可 + Apache-2.0 入口）
-        └── AppDetailScreen.kt          # 应用详情（极光背景 + 收起顶栏 + 信息/参数/开源许可入口）
+        ├── PrivacyPolicyScreen.kt      # 隐私政策（应用详情子页：本地存储、加密、联网与权限说明）
+        ├── AppDetailScreen.kt          # 应用详情（动态极光随滚动过渡到页面底色 + 图标/品牌字/版本 + 半透明信息卡与特别致谢）
 ```
 
 依赖方向：`feature → core / data`，`data → data.model`，`core → 无业务依赖`。**feature 之间不互相引用**。
@@ -223,7 +226,7 @@ object AppGraph {
 - `UserProfileRepository` 暴露 `StateFlow<UserProfile>`，`update()` 自动 trim、空值回退默认、长度截断、性别/国家校验回退；邮箱仅接受合法格式，非法输入保留当前有效邮箱（无有效值时回退默认）；`reset()` 恢复默认。
 - 「我的信息」页按 HyperOS 版式分为**基础资料**（头像、昵称）与**详细资料**（邮箱、性别、国家或地区）两张卡片；行使用 Miuix `BasicComponent`，选项弹窗使用 Miuix `GlassDialog` + `TextField` / `RadioButton` / `BasicComponent`（封装在 `LuminaDialogs.kt`），改动即时保存。
 - 设置通用组件统一 Miuix 原生交互：可点击 `LuminaListRow` 与开关行 `LuminaSwitchRow` 基于 Miuix `BasicComponent`（整行按压反馈），各设置页开关、搜索关闭 / 清除 / 历史胶囊 / 搜索结果、搜索框清除按钮、头像预设选择均改用 Miuix `IconButton` / `TextButton` / `BasicComponent` / `Card`；emoji 头像文字改用 Miuix `Text`。聊天气泡、三点动画、Markdown 代码块、主题预览卡、极光头部与渐变品牌字等 Miuix 无对应组件的区域保留自绘。
-- 应用详情页新增「开源许可」行，进入 `OpenSourceLicensesScreen` 展示分组的第三方组件清单（版本与许可），可打开 Apache License 2.0 全文；系统返回与顶栏返回都回到应用详情。
+- 应用详情页改为动态极光关于页：顶部居中应用图标、渐变「Lumina」品牌字与版本号；全屏极光在「粉紫暖色 ↔ 蓝紫冷色」两套色板间以 6s 半周期较快渐变并让色团以 12s 半周期漂移；上滑时极光淡出为页面底色，滑到底部为纯白 / 深灰底（底部预留 160dp 让 hero 完全滑出顶栏）。顶栏完全使用 Miuix 原生 `GlassTopAppBar`（开启 `progressiveBlur`）：顶部即显示圆形玻璃返回键，滚动后居中「应用详情」标题与渐进模糊带淡入，材质与描边按全局 `LuminaGlassSpec` 透传（柔光玻璃与轻柔透砂在顶栏按钮 / 模糊带上可区分）。半透明信息卡展示项目仓库（底部玻璃选择弹层：GitHub / Gitee + 完成）、开源协议、隐私政策（红字「已同意」，进入 `PrivacyPolicyScreen` 查看本地存储 / Keystore 加密 / 联网与权限说明）、UI 引擎与最低系统；「特别致谢」卡片默认展开，支持点击收起/展开。
 - **应用个性化持久化**：`AppGraph.appearanceRepository` 持有 `AppearanceSettings(themeMode, autoDarkMode, dynamicColor, advancedMaterial, materialStyle, predictiveBack, hapticFeedback)`，`LuminaApp` 用它初始化 `AppThemeState`，每个 setter 变化即经 `Repository.update()` 写入 `SharedPreferences("lumina_appearance")`。`LuminaTheme` 通过 `isSystemInDarkTheme()` + `effectiveDark()` 决定实际深浅色；设置入口在自动切换开启时显示「跟随系统」。
 - 聊天页视觉优化：顶栏副标题精简为单行（角色会话「角色 · 模型」、普通会话「模型名」，过长模型名保留尾部），时间戳改为每组消息上方居中并**按 5 分钟间隔分组显示**（`shouldShowMessageTime`：首条消息或与上一条相隔 ≥5 分钟才显示），组内分段气泡间距收紧；纯错误气泡使用浅红底 + 信息图标；输入栏发送键在可发送时为主色、生成中变为错误色停止键。
 

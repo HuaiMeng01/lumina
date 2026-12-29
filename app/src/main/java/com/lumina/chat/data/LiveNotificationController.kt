@@ -11,6 +11,8 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import com.lumina.chat.core.i18n.appLocaleIsEnglish
+import com.lumina.chat.core.i18n.trAnywhere
 import androidx.core.content.ContextCompat
 import com.lumina.chat.MainActivity
 import com.lumina.chat.R
@@ -215,12 +217,14 @@ class LiveNotificationController(
         if (!canPostNotifications()) return
         val generation = state.generation
         val title = state.session?.title?.trim().orEmpty().ifEmpty { "Lumina" }
+        val english = appLocaleIsEnglish(appContext.resources.configuration.locales)
         val text = liveGenerationText(
             reply = state.replyText,
             userPrompt = state.promptText,
             retryCount = generation.retryCount,
+            english = english,
         )
-        val subText = if (generation.model.isNotBlank()) "AI 回复 · ${generation.model}" else "AI 回复"
+        val subText = if (generation.model.isNotBlank()) trAnywhere("AI 回复 · %1\$s", generation.model) else trAnywhere("AI 回复")
         val progressStyle = NotificationCompat.ProgressStyle()
             .setProgressIndeterminate(true)
             .setStyledByProgress(false)
@@ -229,7 +233,7 @@ class LiveNotificationController(
             .setContentTitle(title)
             .setContentText(text)
             .setSubText(subText)
-            .setShortCriticalText(liveGenerationChipText(generation.retryCount))
+            .setShortCriticalText(liveGenerationChipText(generation.retryCount, english))
             .setStyle(progressStyle)
             .setProgress(0, 0, true)
             .setOngoing(true)
@@ -241,7 +245,7 @@ class LiveNotificationController(
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(openSessionIntent(generation.sessionId))
-            .addAction(0, "停止", stopGenerationIntent(generation.sessionId))
+            .addAction(0, trAnywhere("停止"), stopGenerationIntent(generation.sessionId))
         if (canRequestPromotion()) {
             builder.setRequestPromotedOngoing(true)
         }
@@ -269,15 +273,15 @@ class LiveNotificationController(
         val body: String
         when (last?.status) {
             MessageStatus.FAILED -> {
-                subText = "生成失败"
-                body = last.error?.takeIf { it.isNotBlank() }?.let { "生成失败：$it" } ?: "回复生成失败"
+                subText = trAnywhere("生成失败")
+                body = last.error?.takeIf { it.isNotBlank() }?.let { trAnywhere("生成失败：%1\$s", it) } ?: trAnywhere("回复生成失败")
             }
 
             MessageStatus.STOPPED -> return
 
             else -> {
-                subText = "回复完成"
-                body = session.preview.takeIf { it.isNotBlank() } ?: "AI 回复已生成"
+                subText = trAnywhere("回复完成")
+                body = session.preview.takeIf { it.isNotBlank() } ?: trAnywhere("AI 回复已生成")
             }
         }
         postCompletion(sessionId, session.title, subText, body)
@@ -327,11 +331,11 @@ class LiveNotificationController(
         _demoActive.value = true
         demoJob = scope.launch {
             try {
-                postDemo("正在展示实况通知…")
+                postDemo(trAnywhere("正在展示实况通知…"))
                 delay(1_600)
-                postDemo("正在刷新通知内容，状态栏胶囊会保持可见…")
+                postDemo(trAnywhere("正在刷新通知内容，状态栏胶囊会保持可见…"))
                 delay(2_400)
-                postDemo("实况通知可用于查看 AI 回复生成进度…")
+                postDemo(trAnywhere("实况通知可用于查看 AI 回复生成进度…"))
                 delay(DEMO_DURATION_MS - 4_000)
             } catch (_: CancellationException) {
                 // 用户点击「结束测试」或关闭开关，由 stopDemo / finally 清理
@@ -362,10 +366,10 @@ class LiveNotificationController(
             .setStyledByProgress(false)
         val builder = NotificationCompat.Builder(appContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_live_notification)
-            .setContentTitle("Lumina 实况通知")
+            .setContentTitle(trAnywhere("Lumina 实况通知"))
             .setContentText(text)
-            .setSubText("实况通知测试")
-            .setShortCriticalText("测试中")
+            .setSubText(trAnywhere("实况通知测试"))
+            .setShortCriticalText(trAnywhere("测试中"))
             .setStyle(progressStyle)
             .setProgress(0, 0, true)
             .setOngoing(true)
@@ -377,7 +381,7 @@ class LiveNotificationController(
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(openAppIntent())
-            .addAction(0, "结束测试", stopDemoIntent())
+            .addAction(0, trAnywhere("结束测试"), stopDemoIntent())
         if (canRequestPromotion()) {
             builder.setRequestPromotedOngoing(true)
         }
@@ -389,10 +393,10 @@ class LiveNotificationController(
     private fun ensureChannel() {
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "AI 回复实况",
+            trAnywhere("AI 回复实况"),
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
-            description = "在状态栏、锁屏与通知抽屉显示 AI 回复生成进度"
+            description = trAnywhere("在状态栏、锁屏与通知抽屉显示 AI 回复生成进度")
             setShowBadge(false)
             setSound(null, null)
             enableVibration(false)

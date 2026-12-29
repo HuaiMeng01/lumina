@@ -1,5 +1,6 @@
 package com.lumina.chat.feature.settings
 
+import com.lumina.chat.core.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -96,8 +97,8 @@ fun OpenSourceLicensesScreen(
     val haptics = LocalLuminaHaptics.current
 
     GlassPage(
-        title = "开源许可",
-        subtitle = "第三方组件与许可协议",
+        title = tr("开源许可"),
+        subtitle = tr("第三方组件与许可协议"),
         backdrop = backdrop,
         scrollBehavior = scrollBehavior,
         isContentScrolled = listState.canScrollBackward,
@@ -120,7 +121,7 @@ fun OpenSourceLicensesScreen(
         ) {
             item(key = "intro") {
                 Text(
-                    text = "Lumina 使用的第三方开源组件，版权与许可归各自作者所有。",
+                    text = tr("Lumina 使用的第三方开源组件，版权与许可归各自作者所有。"),
                     style = MiuixTheme.textStyles.body2,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.padding(horizontal = 6.dp),
@@ -129,7 +130,7 @@ fun OpenSourceLicensesScreen(
 
             openSourceGroups.forEachIndexed { groupIndex, (title, entries) ->
                 item(key = "title_$groupIndex") {
-                    SmallTitle(text = title)
+                    SmallTitle(text = tr(title))
                 }
                 item(key = "card_$groupIndex") {
                     LuminaCard(
@@ -139,7 +140,7 @@ fun OpenSourceLicensesScreen(
                         entries.forEachIndexed { index, entry ->
                             LuminaListRow(
                                 title = entry.name,
-                                subtitle = entry.detail,
+                                subtitle = tr(entry.detail),
                                 value = entry.license,
                                 showChevron = false,
                             )
@@ -153,7 +154,7 @@ fun OpenSourceLicensesScreen(
 
             item(key = "license_link") {
                 TextButton(
-                    text = "查看 Apache License 2.0 许可全文",
+                    text = tr("查看 Apache License 2.0 许可全文"),
                     onClick = {
                         haptics.click()
                         runCatching { uriHandler.openUri(APACHE_LICENSE_URL) }
@@ -164,7 +165,7 @@ fun OpenSourceLicensesScreen(
 
             item(key = "note") {
                 Text(
-                    text = "Miuix 项目地址：github.com/compose-miuix-ui/miuix",
+                    text = tr("Miuix 项目地址：github.com/compose-miuix-ui/miuix"),
                     style = MiuixTheme.textStyles.footnote2,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier

@@ -1,5 +1,6 @@
 package com.lumina.chat.data
 
+import com.lumina.chat.core.i18n.trAnywhere
 import android.content.Context
 import com.lumina.chat.data.model.ChatMessage
 import com.lumina.chat.data.model.ChatSession
@@ -83,9 +84,9 @@ class FileChatRepository(
                 initialSessions = emptyList()
                 initialMessages = emptyMap()
                 _storageError.value = if (backedUp) {
-                    "聊天记录读取失败，原文件已备份"
+                    trAnywhere("聊天记录读取失败，原文件已备份")
                 } else {
-                    "聊天记录读取失败，原文件暂时无法备份"
+                    trAnywhere("聊天记录读取失败，原文件暂时无法备份")
                 }
                 needsPersist = backedUp
             }
@@ -332,7 +333,7 @@ class FileChatRepository(
                     session.copy(
                         title = if (session.title == DEFAULT_SESSION_TITLE && message.role == MessageRole.User) {
                             message.content.lineSequence().firstOrNull()?.takeIf { it.isNotBlank() }?.take(MAX_TITLE_LENGTH)
-                                ?: if (message.imagePath != null) "图片" else session.title
+                                ?: if (message.imagePath != null) trAnywhere("图片") else session.title
                         } else {
                             session.title
                         },
@@ -353,7 +354,7 @@ class FileChatRepository(
         if (message.imagePath != null && message.content.isBlank()) return "[图片]"
         val source = message.content.ifBlank {
             message.error.orEmpty().ifBlank {
-                if (message.toolCalls.isNotEmpty()) "调用了 ${message.toolCalls.size} 个工具" else ""
+                if (message.toolCalls.isNotEmpty()) trAnywhere("调用了 %1\$d 个工具", message.toolCalls.size) else ""
             }
         }
         return source.replace('\n', ' ').trim().take(48).ifEmpty { "还没有消息" }
@@ -392,7 +393,7 @@ class FileChatRepository(
                 Files.move(tempPath, targetPath, StandardCopyOption.REPLACE_EXISTING)
             }
         } catch (_: Throwable) {
-            _storageError.value = "保存失败，请检查存储空间"
+            _storageError.value = trAnywhere("保存失败，请检查存储空间")
         }
     }
 
@@ -443,7 +444,7 @@ class FileChatRepository(
                             if (message.content.isNotBlank()) {
                                 message.copy(status = MessageStatus.STOPPED)
                             } else {
-                                message.copy(status = MessageStatus.FAILED, error = "上次生成被中断，请重试")
+                                message.copy(status = MessageStatus.FAILED, error = trAnywhere("上次生成被中断，请重试"))
                             }
                         } else {
                             message

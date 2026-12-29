@@ -1,5 +1,7 @@
 package com.lumina.chat.data.model
 
+import com.lumina.chat.core.i18n.AppText
+
 /**
  * 用户个人资料（仅本地）：头像、昵称、邮箱、性别、国家或地区。
  * 头像优先使用本地相册图片（[avatarPhotoPath]，已复制到应用私有目录），
@@ -44,9 +46,9 @@ data class UserProfile(
         }
 
         /** 返回「我的信息」邮箱输入的校验提示；格式正确时返回 null。 */
-        fun emailError(email: String): String? = when {
-            email.trim().isEmpty() -> "请输入邮箱"
-            !isValidEmail(email) -> "邮箱格式不正确"
+        fun emailError(email: String, english: Boolean = false): String? = when {
+            email.trim().isEmpty() -> AppText.format(english, "请输入邮箱", emptyArray())
+            !isValidEmail(email) -> AppText.format(english, "邮箱格式不正确", emptyArray())
             else -> null
         }
     }

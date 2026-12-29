@@ -1,5 +1,6 @@
 package com.lumina.chat.core.designsystem.component
 
+import com.lumina.chat.core.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,7 +39,7 @@ fun LuminaUpdateDialog(
     notes: String? = null,
     progress: Float? = null,
     primaryEnabled: Boolean = true,
-    secondaryText: String? = "稍后",
+    secondaryText: String? = tr("稍后"),
     onSecondary: (() -> Unit)? = null,
 ) {
     val spec = LocalLuminaGlassSpec.current

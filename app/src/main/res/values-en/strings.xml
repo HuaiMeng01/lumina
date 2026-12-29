@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lumina</string>
+    <string name="shortcut_new_chat">New chat</string>
+    <string name="shortcut_recent_chat">Continue recent chat</string>
+    <string name="shortcut_model_service">Model service</string>
+</resources>

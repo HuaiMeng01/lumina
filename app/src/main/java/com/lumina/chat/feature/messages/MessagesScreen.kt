@@ -1,5 +1,6 @@
 package com.lumina.chat.feature.messages
 
+import com.lumina.chat.core.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +37,7 @@ import com.lumina.chat.core.designsystem.component.LuminaEditDialog
 import com.lumina.chat.core.designsystem.component.LuminaGlassFab
 import com.lumina.chat.core.designsystem.component.LuminaNewChatDialog
 import com.lumina.chat.core.designsystem.feedback.LocalLuminaHaptics
+import com.lumina.chat.core.i18n.localizedSessionTitle
 import com.lumina.chat.core.designsystem.token.LuminaTokens
 import com.lumina.chat.core.util.formatSessionTime
 import com.lumina.chat.data.AppGraph
@@ -82,8 +84,8 @@ fun MessagesScreen(
     var deleteTarget by remember { mutableStateOf<ChatSession?>(null) }
 
     GlassPage(
-        title = "消息",
-        subtitle = "与 AI 的对话",
+        title = tr("消息"),
+        subtitle = tr("与 AI 的对话"),
         backdrop = backdrop,
         scrollBehavior = scrollBehavior,
         isContentScrolled = listState.canScrollBackward,
@@ -92,7 +94,7 @@ fun MessagesScreen(
                 onClick = openNewDialog,
                 backdrop = backdrop,
                 icon = MiuixIcons.Add,
-                contentDescription = "新建对话",
+                contentDescription = tr("新建对话"),
             )
         },
     ) { padding ->
@@ -144,16 +146,16 @@ fun MessagesScreen(
             show = target != null,
             onDismissRequest = { menuTarget = null },
             backdrop = backdrop,
-            title = target?.title ?: "会话操作",
+            title = target?.let { localizedSessionTitle(it.title) } ?: tr("会话操作"),
             actions = if (target == null) {
                 emptyList()
             } else {
                 listOf(
-                    "重命名" to {
+                    tr("重命名") to {
                         renameTarget = target
                         menuTarget = null
                     },
-                    "删除会话" to {
+                    tr("删除会话") to {
                         deleteTarget = target
                         menuTarget = null
                     },
@@ -165,10 +167,10 @@ fun MessagesScreen(
             show = renameTarget != null,
             onDismissRequest = { renameTarget = null },
             backdrop = backdrop,
-            title = "重命名会话",
-            label = "会话名称",
-            initialValue = renameTarget?.title.orEmpty(),
-            confirmText = "保存",
+            title = tr("重命名会话"),
+            label = tr("会话名称"),
+            initialValue = renameTarget?.let { localizedSessionTitle(it.title) }.orEmpty(),
+            confirmText = tr("保存"),
             onConfirm = { value ->
                 val current = renameTarget
                 if (current != null && value.isNotBlank()) {
@@ -183,9 +185,9 @@ fun MessagesScreen(
             show = deleting != null,
             onDismissRequest = { deleteTarget = null },
             backdrop = backdrop,
-            title = "删除会话",
-            summary = "将删除「${deleting?.title.orEmpty()}」及全部消息，无法恢复。",
-            confirmText = "删除",
+            title = tr("删除会话"),
+            summary = tr("将删除「%1\$s」及全部消息，无法恢复。", deleting?.let { localizedSessionTitle(it.title) }.orEmpty()),
+            confirmText = tr("删除"),
             destructive = true,
             onConfirm = {
                 val current = deleteTarget
@@ -233,7 +235,7 @@ private fun SessionCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = session.title.take(1),
+                        text = localizedSessionTitle(session.title).take(1),
                         style = MiuixTheme.textStyles.title3,
                         color = colors.onPrimaryContainer,
                     )
@@ -244,7 +246,7 @@ private fun SessionCard(
                         horizontalArrangement = Arrangement.spacedBy(LuminaTokens.Spacing.sm),
                     ) {
                         Text(
-                            text = session.title,
+                            text = localizedSessionTitle(session.title),
                             style = MiuixTheme.textStyles.title3,
                             color = colors.onSurface,
                             maxLines = 1,
@@ -268,7 +270,7 @@ private fun SessionCard(
                     if (!session.rolePromptName.isNullOrBlank()) {
                         Spacer(Modifier.height(LuminaTokens.Spacing.xs))
                         Text(
-                            text = "角色 · ${session.rolePromptName}",
+                            text = tr("角色 · %1\$s", session.rolePromptName),
                             style = MiuixTheme.textStyles.footnote2,
                             color = colors.primary,
                             maxLines = 1,
@@ -277,7 +279,7 @@ private fun SessionCard(
                     }
                     Spacer(Modifier.height(LuminaTokens.Spacing.xs))
                     Text(
-                        text = if (isGenerating) "正在回复…" else session.preview,
+                        text = if (isGenerating) tr("正在回复…") else if (session.preview == "还没有消息") tr("还没有消息") else session.preview,
                         style = MiuixTheme.textStyles.body2,
                         color = if (isGenerating) colors.primary else colors.onSurfaceVariantSummary,
                         maxLines = 1,
@@ -299,7 +301,7 @@ private fun SessionCard(
         ) {
             Icon(
                 imageVector = MiuixIcons.More,
-                contentDescription = "会话操作",
+                contentDescription = tr("会话操作"),
                 tint = colors.onSurfaceVariantSummary,
             )
         }
@@ -314,13 +316,13 @@ private fun EmptyMessagesCard(onNewChat: () -> Unit) {
         insideMargin = PaddingValues(LuminaTokens.Spacing.xxl),
     ) {
         Text(
-            text = "还没有对话",
+            text = tr("还没有对话"),
             style = MiuixTheme.textStyles.title3,
             color = MiuixTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.height(LuminaTokens.Spacing.sm))
         Text(
-            text = "点击下方按钮，开始第一段对话。",
+            text = tr("点击下方按钮，开始第一段对话。"),
             style = MiuixTheme.textStyles.body2,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
@@ -333,7 +335,7 @@ private fun EmptyMessagesCard(onNewChat: () -> Unit) {
             colors = ButtonDefaults.buttonColorsPrimary(),
         ) {
             Text(
-                text = "开始新对话",
+                text = tr("开始新对话"),
                 style = MiuixTheme.textStyles.button,
             )
         }

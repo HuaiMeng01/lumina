@@ -1,5 +1,7 @@
 package com.lumina.chat.feature.settings
 
+import com.lumina.chat.core.i18n.trAnywhere
+import com.lumina.chat.core.i18n.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -168,7 +170,7 @@ private fun McpServersListScreen(
                 onClick = onCreate,
                 backdrop = backdrop,
                 icon = MiuixIcons.Add,
-                contentDescription = "新建 MCP 服务器",
+                contentDescription = tr("新建 MCP 服务器"),
             )
         },
     ) { padding ->
@@ -193,13 +195,13 @@ private fun McpServersListScreen(
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Text(
-                                text = "还没有 MCP 服务器",
+                                text = tr("还没有 MCP 服务器"),
                                 style = MiuixTheme.textStyles.title3,
                                 color = MiuixTheme.colorScheme.onSurface,
                             )
                             Spacer(Modifier.height(LuminaTokens.Spacing.sm))
                             Text(
-                                text = "添加服务器后，即可在对话中调用它的工具。",
+                                text = tr("添加服务器后，即可在对话中调用它的工具。"),
                                 style = MiuixTheme.textStyles.body2,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             )
@@ -211,7 +213,7 @@ private fun McpServersListScreen(
                                 },
                                 colors = ButtonDefaults.buttonColorsPrimary(),
                             ) {
-                                Text(text = "新建服务器", style = MiuixTheme.textStyles.button)
+                                Text(text = tr("新建服务器"), style = MiuixTheme.textStyles.button)
                             }
                         }
                     }
@@ -228,11 +230,11 @@ private fun McpServersListScreen(
                         else -> colors.onSurfaceVariantSummary
                     }
                     val statusLabel: String = when {
-                        !server.enabled -> "已停用"
-                        state is McpConnectionState.Connecting -> "连接中…"
-                        state is McpConnectionState.Connected -> "已连接"
-                        state is McpConnectionState.Failed -> "连接失败"
-                        else -> "未连接"
+                        !server.enabled -> tr("已停用")
+                        state is McpConnectionState.Connecting -> tr("连接中…")
+                        state is McpConnectionState.Connected -> tr("已连接")
+                        state is McpConnectionState.Failed -> tr("连接失败")
+                        else -> tr("未连接")
                     }
                     LuminaCard(
                         modifier = Modifier.fillMaxWidth(),
@@ -280,9 +282,9 @@ private fun McpServersListScreen(
                                     if (state is McpConnectionState.Connected && server.enabled) {
                                         Text(
                                             text = if (state.tools.isEmpty()) {
-                                                "· 暂无工具"
+                                                tr("· 暂无工具")
                                             } else {
-                                                "· ${state.tools.size} 个工具"
+                                                tr("· %1\$d 个工具", state.tools.size)
                                             },
                                             style = MiuixTheme.textStyles.footnote2,
                                             color = colors.onSurfaceVariantSummary,
@@ -293,7 +295,7 @@ private fun McpServersListScreen(
                                     !server.enabled -> {
                                         Spacer(Modifier.height(LuminaTokens.Spacing.xs))
                                         Text(
-                                            text = "对话中不会调用它的工具",
+                                            text = tr("对话中不会调用它的工具"),
                                             style = MiuixTheme.textStyles.footnote2,
                                             color = colors.onSurfaceVariantSummary,
                                         )
@@ -309,11 +311,11 @@ private fun McpServersListScreen(
                                         )
                                     }
                                     state is McpConnectionState.Connected && state.tools.isNotEmpty() -> {
-                                        val names = state.tools.take(6).joinToString("、") { it.name }
-                                        val suffix = if (state.tools.size > 6) " 等 ${state.tools.size} 个" else ""
+                                        val names = state.tools.take(6).joinToString(tr("、")) { it.name }
+                                        val suffix = if (state.tools.size > 6) tr(" 等 %1\$d 个", state.tools.size) else ""
                                         Spacer(Modifier.height(6.dp))
                                         Text(
-                                            text = "工具 · $names$suffix",
+                                            text = tr("工具 · %1\$s%2\$s", names, suffix),
                                             style = MiuixTheme.textStyles.footnote2,
                                             color = colors.onSurfaceVariantSummary,
                                             maxLines = 2,
@@ -345,7 +347,7 @@ private fun McpServersListScreen(
 
             item(key = "note") {
                 Text(
-                    text = "支持局域网与远程地址；手机上的 127.0.0.1 指向手机自身。",
+                    text = tr("支持局域网与远程地址；手机上的 127.0.0.1 指向手机自身。"),
                     style = MiuixTheme.textStyles.footnote2,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier
@@ -374,7 +376,7 @@ private fun McpEnableRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = LuminaTokens.Spacing.card),
-        title = "启用",
+        title = tr("启用"),
         endActions = {
             Switch(
                 checked = checked,
@@ -416,16 +418,16 @@ private fun McpServerEditorScreen(
     val auth = authState.text.toString().trim()
 
     val nameError = when {
-        name.isEmpty() -> "请填写服务器名称"
-        name.length > MAX_MCP_SERVER_NAME_LENGTH -> "名称最多 $MAX_MCP_SERVER_NAME_LENGTH 个字"
+        name.isEmpty() -> tr("请填写服务器名称")
+        name.length > MAX_MCP_SERVER_NAME_LENGTH -> tr("名称最多 %1\$d 个字", MAX_MCP_SERVER_NAME_LENGTH)
         else -> null
     }
-    val urlError = validateMcpUrl(url)
-    val authError = validateMcpAuthHeader(auth)
+    val urlError = validateMcpUrl(url)?.let { tr(it) }
+    val authError = validateMcpAuthHeader(auth)?.let { tr(it) }
     val inputError = nameError ?: urlError ?: authError
 
     val runDiagnosis = {
-        val endpointError = validateMcpEndpoint(url, auth)
+        val endpointError = validateMcpEndpoint(url, auth)?.let { trAnywhere(it) }
         if (endpointError != null) {
             diagnosis = null
             diagnosisError = endpointError
@@ -437,7 +439,7 @@ private fun McpServerEditorScreen(
                 val result = manager.testConnection(
                     McpServerConfig(
                         id = existing?.id ?: "preview",
-                        name = name.ifBlank { "MCP 服务器" },
+                        name = name.ifBlank { trAnywhere("MCP 服务器") },
                         url = url,
                         authHeader = auth,
                         enabled = true,
@@ -470,7 +472,7 @@ private fun McpServerEditorScreen(
     }
 
     GlassPage(
-        title = if (existing == null) "新建服务器" else "编辑服务器",
+        title = if (existing == null) tr("新建服务器") else tr("编辑服务器"),
         subtitle = SettingsPage.McpServers.subtitle,
         backdrop = backdrop,
         scrollBehavior = scrollBehavior,
@@ -485,7 +487,7 @@ private fun McpServerEditorScreen(
                     .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)),
             ) {
                 LuminaGlassFloatingActionBar(
-                    text = "保存并连接",
+                    text = tr("保存并连接"),
                     onClick = submit,
                     backdrop = backdrop,
                 )
@@ -508,7 +510,7 @@ private fun McpServerEditorScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item(key = "server_title") {
-                SmallTitle(text = "服务器")
+                SmallTitle(text = tr("服务器"))
             }
 
             item(key = "server_card") {
@@ -520,7 +522,7 @@ private fun McpServerEditorScreen(
                         TextField(
                             state = nameState,
                             modifier = Modifier.fillMaxWidth(),
-                            label = "名称",
+                            label = tr("名称"),
                             useLabelAsPlaceholder = true,
                             textStyle = MiuixTheme.textStyles.body1,
                             lineLimits = TextFieldLineLimits.SingleLine,
@@ -544,7 +546,7 @@ private fun McpServerEditorScreen(
                         TextField(
                             state = urlState,
                             modifier = Modifier.fillMaxWidth(),
-                            label = "服务器地址",
+                            label = tr("服务器地址"),
                             useLabelAsPlaceholder = true,
                             textStyle = MiuixTheme.textStyles.body1,
                             lineLimits = TextFieldLineLimits.SingleLine,
@@ -554,7 +556,7 @@ private fun McpServerEditorScreen(
                             text = if (attempted && urlError != null) {
                                 urlError
                             } else {
-                                "例如 http://192.168.1.5:3000/mcp"
+                                tr("例如 http://192.168.1.5:3000/mcp")
                             },
                             style = MiuixTheme.textStyles.footnote2,
                             color = if (attempted && urlError != null) {
@@ -578,7 +580,7 @@ private fun McpServerEditorScreen(
                             text = if (attempted && authError != null) {
                                 authError
                             } else {
-                                "鉴权（可选）：例如 Authorization: Bearer xxx"
+                                tr("鉴权（可选）：例如 Authorization: Bearer xxx")
                             },
                             style = MiuixTheme.textStyles.footnote2,
                             color = if (attempted && authError != null) {
@@ -593,7 +595,7 @@ private fun McpServerEditorScreen(
             }
 
             item(key = "status_title") {
-                SmallTitle(text = "状态")
+                SmallTitle(text = tr("状态"))
             }
 
             item(key = "status_card") {
@@ -606,40 +608,40 @@ private fun McpServerEditorScreen(
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         LuminaSwitchRow(
-                            title = "启用这个服务器",
-                            summary = "启用后可在对话中调用它的工具",
+                            title = tr("启用这个服务器"),
+                            summary = tr("启用后可在对话中调用它的工具"),
                             checked = enabled,
                             onCheckedChange = { enabled = it },
                         )
                         Spacer(Modifier.height(LuminaTokens.Spacing.xs))
                         val diagnosisValue = when {
-                            testing -> "检测中…"
-                            diagnosisError != null -> "配置有误"
-                            diagnosis is McpConnectionState.Connected -> "连接成功"
-                            diagnosis is McpConnectionState.Failed -> "连接失败"
-                            else -> "未检测"
+                            testing -> tr("检测中…")
+                            diagnosisError != null -> tr("配置有误")
+                            diagnosis is McpConnectionState.Connected -> tr("连接成功")
+                            diagnosis is McpConnectionState.Failed -> tr("连接失败")
+                            else -> tr("未检测")
                         }
                         LuminaListRow(
-                            title = "连接诊断",
-                            subtitle = "仅测试，不保存配置",
+                            title = tr("连接诊断"),
+                            subtitle = tr("仅测试，不保存配置"),
                             value = diagnosisValue,
                             onClick = {
                                 if (!testing) runDiagnosis()
                             },
                         )
                         val detailLine: String? = when {
-                            testing -> "正在连接…"
+                            testing -> tr("正在连接…")
                             diagnosisError != null -> diagnosisError
                             diagnosis is McpConnectionState.Connected -> {
                                 val state = diagnosis as McpConnectionState.Connected
                                 val toolsText = if (state.tools.isEmpty()) {
-                                    "没有提供工具"
+                                    tr("没有提供工具")
                                 } else {
-                                    "工具：" + state.tools.take(8).joinToString("、") { it.name } +
-                                        if (state.tools.size > 8) " 等 ${state.tools.size} 个" else ""
+                                    tr("工具：") + state.tools.take(8).joinToString(tr("、")) { it.name } +
+                                        if (state.tools.size > 8) tr(" 等 %1\$d 个", state.tools.size) else ""
                                 }
                                 buildString {
-                                    append("连接成功 · ${state.latencyMs} ms")
+                                    append(tr("连接成功 · %1\$d ms", state.latencyMs))
                                     append("\n")
                                     append(toolsText)
                                 }
@@ -673,7 +675,7 @@ private fun McpServerEditorScreen(
                         horizontalArrangement = Arrangement.Center,
                     ) {
                         TextButton(
-                            text = "删除这个服务器",
+                            text = tr("删除这个服务器"),
                             onClick = {
                                 haptics.click()
                                 showDelete = true
@@ -689,9 +691,9 @@ private fun McpServerEditorScreen(
         show = showDelete,
         onDismissRequest = { showDelete = false },
         backdrop = backdrop,
-        title = "删除服务器",
-        summary = "删除「${existing?.name.orEmpty()}」后无法恢复。",
-        confirmText = "删除",
+        title = tr("删除服务器"),
+        summary = tr("删除「%1\$s」后无法恢复。", existing?.name.orEmpty()),
+        confirmText = tr("删除"),
         destructive = true,
         onConfirm = {
             showDelete = false

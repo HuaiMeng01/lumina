@@ -1,5 +1,6 @@
 package com.lumina.chat.data
 
+import com.lumina.chat.core.i18n.trAnywhere
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
@@ -67,15 +68,15 @@ class AiException(message: String, val retryable: Boolean = false) : IOException
 /** 表单校验；返回 null 表示配置齐全 */
 fun validateAiConfig(config: AiConfig): String? {
     val baseUrl = config.baseUrl.trim()
-    if (baseUrl.isBlank()) return "请先填写 API 地址"
+    if (baseUrl.isBlank()) return trAnywhere("请先填写 API 地址")
     if (!baseUrl.startsWith("https://") && !baseUrl.startsWith("http://")) {
-        return "API 地址需以 https:// 开头"
+        return trAnywhere("API 地址需以 https:// 开头")
     }
     if (baseUrl.startsWith("http://") && !isLoopbackUrl(baseUrl)) {
-        return "API 地址需使用 https://（本机地址除外）"
+        return trAnywhere("API 地址需使用 https://（本机地址除外）")
     }
-    if (config.model.isBlank()) return "请先填写模型名称"
-    if (config.apiKey.isBlank()) return "请先填写 API Key"
+    if (config.model.isBlank()) return trAnywhere("请先填写模型名称")
+    if (config.apiKey.isBlank()) return trAnywhere("请先填写 API Key")
     return null
 }
 
@@ -144,7 +145,7 @@ class OpenAiCompatibleService : AiService {
         val request = try {
             buildChatRequest(config, systemPrompt, turns, stream = true, tools = tools)
         } catch (e: Exception) {
-            close(AiException("请求参数异常：${e.message ?: "未知错误"}", retryable = false))
+            close(AiException(trAnywhere("请求参数异常：%1\$s", e.message ?: trAnywhere("未知错误")), retryable = false))
             return@channelFlow
         }
         val call = client.newCall(request)
@@ -169,7 +170,7 @@ class OpenAiCompatibleService : AiService {
                         }
                         val source = resp.body?.source()
                         if (source == null) {
-                            close(AiException("服务返回了空响应", retryable = true))
+                            close(AiException(trAnywhere("服务返回了空响应"), retryable = true))
                             return
                         }
                         val toolCallBuilders = sortedMapOf<Int, ToolCallBuilder>()
@@ -187,11 +188,11 @@ class OpenAiCompatibleService : AiService {
                             val root = runCatching { JSONObject(data) }.getOrNull() ?: continue
                             if (root.has("error")) {
                                 val message = root.optJSONObject("error")?.stringOrNull("message").orEmpty()
-                                val detail = message.ifBlank { "未知错误" }
+                                val detail = message.ifBlank { trAnywhere("未知错误") }
                                 val text = if (isQuotaOrBalanceError(detail)) {
-                                    "账户余额或额度不足（${detail.take(160)}）"
+                                    trAnywhere("账户余额或额度不足（%1\$s）", detail.take(160))
                                 } else {
-                                    "服务返回错误：$detail"
+                                    trAnywhere("服务返回错误：%1\$s", detail)
                                 }
                                 close(AiException(text, retryable = false))
                                 return
@@ -231,7 +232,7 @@ class OpenAiCompatibleService : AiService {
                         if (!isClosedForSend) {
                             // 既没有 [DONE] 也没有 finish_reason 就 EOF：连接被中途掐断，不能把半句话当完整回复
                             if (!sawDone && finishReason.isNullOrBlank()) {
-                                close(AiException("连接提前中断，回复未完成", retryable = true))
+                                close(AiException(trAnywhere("连接提前中断，回复未完成"), retryable = true))
                                 return
                             }
                             if (toolCallBuilders.isNotEmpty()) {
@@ -257,7 +258,7 @@ class OpenAiCompatibleService : AiService {
                         }
                     } catch (t: Throwable) {
                         if (!isClosedForSend) {
-                            close(AiException("读取流式响应失败：${t.message ?: t.javaClass.simpleName}", retryable = true))
+                            close(AiException(trAnywhere("读取流式响应失败：%1\$s", t.message ?: t.javaClass.simpleName), retryable = true))
                         }
                     }
                 }
@@ -274,12 +275,12 @@ class OpenAiCompatibleService : AiService {
             buildChatRequest(
                 config = config,
                 systemPrompt = "",
-                turns = listOf(AiTurn("user", "你好")),
+                turns = listOf(AiTurn("user", trAnywhere("你好"))),
                 stream = false,
                 maxTokens = 1,
             )
         } catch (e: Exception) {
-            return@withContext ConnectionTestResult.Failure("请求参数异常：${e.message ?: "未知错误"}")
+            return@withContext ConnectionTestResult.Failure(trAnywhere("请求参数异常：%1\$s", e.message ?: trAnywhere("未知错误")))
         }
         try {
             testClient.newCall(request).execute().use { response ->
@@ -288,14 +289,14 @@ class OpenAiCompatibleService : AiService {
                     return@withContext ConnectionTestResult.Failure(mapHttpError(response.code, body))
                 }
                 val json = runCatching { JSONObject(body) }.getOrNull()
-                    ?: return@withContext ConnectionTestResult.Failure("响应格式异常：不是有效的 JSON")
+                    ?: return@withContext ConnectionTestResult.Failure(trAnywhere("响应格式异常：不是有效的 JSON"))
                 if (json.has("error")) {
                     val message = json.optJSONObject("error")?.stringOrNull("message").orEmpty()
-                    return@withContext ConnectionTestResult.Failure("服务返回错误：${message.ifBlank { "未知错误" }}")
+                    return@withContext ConnectionTestResult.Failure(trAnywhere("服务返回错误：%1\$s", message.ifBlank { trAnywhere("未知错误") }))
                 }
                 val choices = json.optJSONArray("choices")
                 if (choices == null || choices.length() == 0) {
-                    return@withContext ConnectionTestResult.Failure("响应格式异常：未返回 choices")
+                    return@withContext ConnectionTestResult.Failure(trAnywhere("响应格式异常：未返回 choices"))
                 }
                 val preview = choices.optJSONObject(0)
                     ?.optJSONObject("message")
@@ -307,13 +308,13 @@ class OpenAiCompatibleService : AiService {
                 val latency = (System.nanoTime() - startedAt) / 1_000_000
                 ConnectionTestResult.Success(
                     latencyMs = latency,
-                    replyPreview = preview.ifBlank { "模型已响应" },
+                    replyPreview = preview.ifBlank { trAnywhere("模型已响应") },
                 )
             }
         } catch (e: IOException) {
             ConnectionTestResult.Failure(mapIoException(e))
         } catch (e: Exception) {
-            ConnectionTestResult.Failure("连接失败：${e.message ?: e.javaClass.simpleName}")
+            ConnectionTestResult.Failure(trAnywhere("连接失败：%1\$s", e.message ?: e.javaClass.simpleName))
         }
     }
 
@@ -450,28 +451,28 @@ private fun isQuotaOrBalanceError(body: String): Boolean {
             ?: json?.stringOrNull("message")?.takeIf { it.isNotBlank() }
         val quotaIssue = apiMessage?.let(::isQuotaOrBalanceError) == true || isQuotaOrBalanceError(body)
         val prefix = when {
-            quotaIssue -> "账户余额或额度不足"
-            code == 400 -> "请求参数有误"
-            code == 401 -> "鉴权失败：API Key 无效或已过期"
-            code == 402 -> "账户余额不足"
-            code == 403 -> "无权访问该模型"
-            code == 404 -> "接口地址或模型不存在"
-            code == 408 -> "请求超时"
-            code == 429 -> "请求过于频繁或额度不足"
-            code in 500..599 -> "服务商暂时不可用"
-            else -> "请求失败（HTTP $code）"
+            quotaIssue -> trAnywhere("账户余额或额度不足")
+            code == 400 -> trAnywhere("请求参数有误")
+            code == 401 -> trAnywhere("鉴权失败：API Key 无效或已过期")
+            code == 402 -> trAnywhere("账户余额不足")
+            code == 403 -> trAnywhere("无权访问该模型")
+            code == 404 -> trAnywhere("接口地址或模型不存在")
+            code == 408 -> trAnywhere("请求超时")
+            code == 429 -> trAnywhere("请求过于频繁或额度不足")
+            code in 500..599 -> trAnywhere("服务商暂时不可用")
+            else -> trAnywhere("请求失败（HTTP %1\$d）", code)
         }
         val detail = apiMessage?.take(160)
-        return if (detail.isNullOrBlank()) prefix else "$prefix（$detail）"
+        return if (detail.isNullOrBlank()) prefix else trAnywhere("%1\$s（%2\$s）", prefix, detail)
     }
 
     private fun mapIoException(e: IOException): String = when (e) {
-        is SocketTimeoutException -> "请求超时，请检查网络或稍后重试"
-        is UnknownHostException -> "无法连接服务器，请检查 API 地址或网络"
-        is ConnectException -> "连接服务器失败，请检查网络"
-        is SSLException -> "安全连接失败（TLS 证书或协议不匹配）"
-        is java.io.EOFException -> "连接被中断，请检查网络后重试"
-        else -> "网络连接中断，请检查网络后重试"
+        is SocketTimeoutException -> trAnywhere("请求超时，请检查网络或稍后重试")
+        is UnknownHostException -> trAnywhere("无法连接服务器，请检查 API 地址或网络")
+        is ConnectException -> trAnywhere("连接服务器失败，请检查网络")
+        is SSLException -> trAnywhere("安全连接失败（TLS 证书或协议不匹配）")
+        is java.io.EOFException -> trAnywhere("连接被中断，请检查网络后重试")
+        else -> trAnywhere("网络连接中断，请检查网络后重试")
     }
 
     private companion object {

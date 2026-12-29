@@ -1,11 +1,14 @@
 package com.lumina.chat.data.model
 
+import androidx.compose.runtime.Composable
+import com.lumina.chat.core.i18n.tr
+
 import java.time.LocalDate
 import java.time.ZoneId
 
 /** 主动消息发送频率：随机间隔范围与每日上限绑定成一档，保持设置页简洁 */
 enum class ProactiveFrequency(
-    val label: String,
+    val labelZh: String,
     val minIntervalMinutes: Int,
     val maxIntervalMinutes: Int,
     val dailyLimit: Int,
@@ -15,7 +18,7 @@ enum class ProactiveFrequency(
     HIGH("活跃", 30, 90, 4),
     ;
 
-    val summary: String
+    val summaryZh: String
         get() = when (this) {
             LOW -> "约每 2–4 小时随机发送，每天最多 2 条"
             MEDIUM -> "约每 1–2.5 小时随机发送，每天最多 3 条"
@@ -88,7 +91,7 @@ data class ProactiveRuntime(
     fun sentCountOn(date: String): Int = if (dailyDate == date) dailySentCount else 0
 }
 
-enum class ProactiveOutcome(val label: String) {
+enum class ProactiveOutcome(val labelZh: String) {
     SENT("已发送"),
     PASSED("未发送"),
     SKIPPED("已跳过"),
@@ -122,3 +125,12 @@ fun ProactiveRuntime.isSessionPaused(sessionId: String, maxUnanswered: Int = MAX
 
 const val MAX_UNANSWERED_PROACTIVE = 2
 const val MAX_PROACTIVE_LOGS = 20
+
+val ProactiveFrequency.label: String
+    @Composable get() = tr(labelZh)
+
+val ProactiveFrequency.summary: String
+    @Composable get() = tr(summaryZh)
+
+val ProactiveOutcome.label: String
+    @Composable get() = tr(labelZh)

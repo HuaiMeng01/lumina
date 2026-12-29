@@ -1,10 +1,12 @@
 package com.lumina.chat.feature.settings
 
+import com.lumina.chat.core.designsystem.theme.label
+import com.lumina.chat.data.label
+import com.lumina.chat.core.i18n.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -29,7 +31,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -38,14 +39,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -53,9 +55,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -67,13 +69,14 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.lumina.chat.BuildConfig
-import com.lumina.chat.core.designsystem.component.GlassPage
 import com.lumina.chat.core.designsystem.component.LuminaAvatar
 import com.lumina.chat.core.designsystem.component.LuminaCard
+import com.lumina.chat.core.designsystem.component.LuminaGlassIconButton
 import com.lumina.chat.core.designsystem.component.LuminaGlassSearchField
+import com.lumina.chat.core.designsystem.component.LuminaGlassSearchLayer
 import com.lumina.chat.core.designsystem.component.LuminaIconTile
 import com.lumina.chat.core.designsystem.component.LuminaListRow
-import com.lumina.chat.core.designsystem.component.LuminaSearchField
+import com.lumina.chat.core.designsystem.component.LuminaScrollHeaderPage
 import com.lumina.chat.core.designsystem.feedback.LocalLuminaHaptics
 import com.lumina.chat.core.designsystem.token.LuminaTokens
 import com.lumina.chat.core.designsystem.theme.AppThemeState
@@ -82,8 +85,6 @@ import com.lumina.chat.data.model.UserProfile
 import kotlinx.coroutines.delay
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -107,8 +108,9 @@ import kotlin.math.roundToInt
  * 设置页（HyperOS 风格）：大标题 + 搜索框 + 个人资料卡 + 分组卡片。
  *
  * 搜索交互对齐 HyperOS 设置：
- * - 默认态搜索框固定在顶栏下方（玻璃材质，内容从下方滚过并被模糊）；
- *   点击后同一枚搜索框平滑上移到页面顶部，
+ * - 默认态大标题「设置」、玻璃搜索框与下方设置卡片一起滚动（不再先单独折叠顶栏），
+ *   内容滚过后顶部才淡入紧凑标题与 Miuix 原生玻璃渐进模糊带；
+ *   点击搜索框后同一枚搜索框平滑上移到页面顶部，
  *   右侧滑出关闭按钮，底层设置页淡出、搜索页淡入并自动聚焦弹出键盘；
  * - 搜索页空关键词时展示「搜索记录」流式胶囊 + 居中「清除搜索记录」；
  * - 历史词来自 [AppGraph.searchHistoryRepository]（SharedPreferences 持久化），点击历史词即搜索；
@@ -122,6 +124,7 @@ fun SettingsScreen(
     onOpenPage: (SettingsPage) -> Unit,
     onSearchActiveChange: (Boolean) -> Unit = {},
 ) {
+    val context = LocalContext.current
     val profile by AppGraph.profileRepository.profile.collectAsState()
     val history by AppGraph.searchHistoryRepository.history.collectAsState()
     val chatConfig by AppGraph.aiSettingsRepository.config.collectAsState()
@@ -130,17 +133,16 @@ fun SettingsScreen(
     val liveNotificationsEnabled by AppGraph.liveNotificationController.enabled.collectAsState()
     val proactiveSettings by AppGraph.proactiveRepository.settings.collectAsState()
     val listState = rememberLazyListState()
-    val scrollBehavior = MiuixScrollBehavior()
     val searchState = rememberTextFieldState()
     val query = searchState.text.toString()
-    val results = remember(query) { SettingsCatalog.search(query) }
-    val colors = MiuixTheme.colorScheme
+    val results = SettingsCatalog.search(query, context)
     val haptics = LocalLuminaHaptics.current
 
     var searchActive by rememberSaveable { mutableStateOf(false) }
     var rootSize by remember { mutableStateOf(IntSize.Zero) }
     var rootOrigin by remember { mutableStateOf(Offset.Zero) }
     var inlineRect by remember { mutableStateOf(Rect.Zero) }
+    var inlineRestTopPx by remember { mutableFloatStateOf(0f) }
 
     val progress by animateFloatAsState(
         targetValue = if (searchActive) 1f else 0f,
@@ -157,20 +159,54 @@ fun SettingsScreen(
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val pagePaddingPx = with(density) { LuminaTokens.Spacing.page.toPx() }
     val activeYpx = with(density) { (statusTop + 12.dp).toPx() }
-    val fallbackYpx = with(density) { (statusTop + 120.dp).toPx() }
+    val fallbackYpx = with(density) { (statusTop + 88.dp).toPx() }
     val fallbackHeightPx = with(density) { LuminaTokens.Size.SearchFieldHeight.toPx() }
     val fallbackWidthPx = (rootSize.width - pagePaddingPx * 2f).coerceAtLeast(0f)
-    val startLeft = if (inlineRect.width > 0f) inlineRect.left else pagePaddingPx
-    val startTop = if (inlineRect.height > 0f) inlineRect.top else fallbackYpx
-    val startWidth = if (inlineRect.width > 0f) inlineRect.width else fallbackWidthPx
-    val fieldHeightPx = if (inlineRect.height > 0f) inlineRect.height else fallbackHeightPx
+    // 吸顶位置：紧凑玻璃顶栏（Miuix CollapsedHeight 52dp）下方留 12dp 间距
+    val pinnedSearchTopPx = with(density) { (statusTop + LuminaTokens.Size.TopBarCollapsed).toPx() }
+    val largeTitleFadeDistancePx = with(density) { 20.dp.toPx() }
+    val compactBarStartPx = largeTitleFadeDistancePx
+    val titleFadeDistancePx = with(density) { 24.dp.toPx() }
     val closeSizePx = with(density) { LuminaTokens.Size.CloseButton.toPx() }
     val closeGapPx = with(density) { 10.dp.toPx() }
     val targetWidthPx = (rootSize.width - pagePaddingPx * 2f - closeSizePx - closeGapPx)
         .coerceAtLeast(0f)
-    val animatedLeft = startLeft + (pagePaddingPx - startLeft) * progress
-    val animatedTop = startTop + (activeYpx - startTop) * progress
-    val animatedWidth = (startWidth + (targetWidthPx - startWidth) * progress).coerceAtLeast(0f)
+
+    fun scrolledPx(): Float = if (listState.firstVisibleItemIndex > 0) {
+        Float.MAX_VALUE / 2f
+    } else {
+        listState.firstVisibleItemScrollOffset.toFloat()
+    }
+
+    fun currentInlineTopPx(): Float {
+        val rest = inlineRestTopPx
+        if (rest <= 0f) return fallbackYpx
+        return maxOf(pinnedSearchTopPx, rest - scrolledPx())
+    }
+
+    val largeTitleAlpha: () -> Float = {
+        val raw = if (listState.firstVisibleItemIndex > 0) {
+            1f
+        } else {
+            (listState.firstVisibleItemScrollOffset.toFloat() / largeTitleFadeDistancePx).coerceIn(0f, 1f)
+        }
+        1f - raw * raw * (3f - 2f * raw)
+    }
+    val showCompactBar by remember(listState, compactBarStartPx) {
+        derivedStateOf {
+            listState.firstVisibleItemIndex > 0 ||
+                listState.firstVisibleItemScrollOffset > compactBarStartPx
+        }
+    }
+    val compactTitleAlpha: () -> Float = {
+        val scrolled = if (listState.firstVisibleItemIndex > 0) {
+            compactBarStartPx + titleFadeDistancePx
+        } else {
+            listState.firstVisibleItemScrollOffset.toFloat()
+        }
+        val raw = ((scrolled - compactBarStartPx) / titleFadeDistancePx).coerceIn(0f, 1f)
+        raw * raw * (3f - 2f * raw)
+    }
 
     val finishSearch: () -> Unit = {
         val term = searchState.text.toString().trim()
@@ -214,70 +250,92 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .graphicsLayer { alpha = 1f - progress },
         ) {
-            GlassPage(
+            LuminaScrollHeaderPage(
                 title = SettingsPage.Main.title,
-                subtitle = SettingsPage.Main.subtitle,
+                titleAlpha = compactTitleAlpha,
                 backdrop = backdrop,
-                scrollBehavior = scrollBehavior,
-                isContentScrolled = listState.canScrollBackward,
-                topContentHeight = LuminaTokens.Size.SettingsSearchBarArea,
-                topContent = {
+                isContentScrolled = showCompactBar,
+                overlay = {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = LuminaTokens.Spacing.page, vertical = 6.dp),
+                            .padding(horizontal = LuminaTokens.Spacing.page)
+                            .offset {
+                                IntOffset(0, currentInlineTopPx().roundToInt())
+                            },
                     ) {
+                        LuminaGlassSearchField(
+                            state = searchState,
+                            backdrop = backdrop,
+                            placeholder = tr("搜索设置"),
+                            readOnly = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        // 点击入口只负责触发位移动画，真正的 Miuix TextField 在顶层浮层里聚焦输入
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .onGloballyPositioned { coords ->
-                                    val pos = coords.positionInRoot()
-                                    val x = pos.x - rootOrigin.x
-                                    val y = pos.y - rootOrigin.y
-                                    inlineRect = Rect(
-                                        left = x,
-                                        top = y,
-                                        right = x + coords.size.width,
-                                        bottom = y + coords.size.height,
-                                    )
+                                .matchParentSize()
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) {
+                                    haptics.click()
+                                    searchActive = true
                                 },
-                        ) {
-                            LuminaGlassSearchField(
-                                state = searchState,
-                                backdrop = backdrop,
-                                placeholder = "搜索设置",
-                                readOnly = true,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            // 点击入口只负责触发位移动画，真正的 Miuix TextField 在顶层浮层里聚焦输入
-                            Box(
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = null,
-                                    ) {
-                                        haptics.click()
-                                        searchActive = true
-                                    },
-                            )
-                        }
+                        )
                     }
                 },
             ) { padding ->
                 LazyColumn(
                     state = listState,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .nestedScroll(scrollBehavior.nestedScrollConnection),
+                    modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         start = LuminaTokens.Spacing.page,
                         end = LuminaTokens.Spacing.page,
-                        top = padding.calculateTopPadding() + LuminaTokens.Spacing.sm,
+                        top = padding.calculateTopPadding(),
                         bottom = padding.calculateBottomPadding() + LuminaTokens.Spacing.lg,
                     ),
                     verticalArrangement = Arrangement.spacedBy(LuminaTokens.Spacing.lg),
                 ) {
+                    item(key = "settings_header") {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = LuminaTokens.Spacing.xxl),
+                        ) {
+                            Text(
+                                text = SettingsPage.Main.title,
+                                style = MiuixTheme.textStyles.title1,
+                                color = MiuixTheme.colorScheme.onSurface,
+                                modifier = Modifier
+                                    .padding(
+                                        start = LuminaTokens.Spacing.xs,
+                                        bottom = LuminaTokens.Spacing.xxl,
+                                    )
+                                    .graphicsLayer { alpha = largeTitleAlpha() },
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(LuminaTokens.Size.SearchFieldHeight)
+                                    .onGloballyPositioned { coords ->
+                                        val pos = coords.positionInRoot()
+                                        val x = pos.x - rootOrigin.x
+                                        val y = pos.y - rootOrigin.y
+                                        inlineRect = Rect(
+                                            left = x,
+                                            top = y,
+                                            right = x + coords.size.width,
+                                            bottom = y + coords.size.height,
+                                        )
+                                        // 列表滚动时也能反推静止位置：rest = 当前 y + 已滚动距离
+                                        if (listState.firstVisibleItemIndex == 0) {
+                                            inlineRestTopPx = y + listState.firstVisibleItemScrollOffset
+                                        }
+                                    },
+                            )
+                        }
+                    }
                     SettingsCatalog.sections.forEach { section ->
                         val firstId = section.itemIds.first()
                         if (section.title != null) {
@@ -308,9 +366,9 @@ fun SettingsScreen(
                                                 mcpServerCount = mcpServers.size,
                                                 liveNotificationsEnabled = liveNotificationsEnabled,
                                                 proactiveSummary = when {
-                                                    !proactiveSettings.enabled -> "已关闭"
-                                                    proactiveSettings.enabledSessionIds.isEmpty() -> "未选会话"
-                                                    else -> "${proactiveSettings.enabledSessionIds.size} 个会话"
+                                                    !proactiveSettings.enabled -> tr("已关闭")
+                                                    proactiveSettings.enabledSessionIds.isEmpty() -> tr("未选会话")
+                                                    else -> tr("%1\$d 个会话", proactiveSettings.enabledSessionIds.size)
                                                 },
                                             ),
                                             onClick = { openItem(item, onOpenPage) },
@@ -327,82 +385,84 @@ fun SettingsScreen(
             }
         }
 
-        // ② 搜索页内容层：淡入覆盖普通设置页
+        // ② 搜索页内容层 + 顶层悬浮玻璃控件：搜索页自带独立采样层，玻璃搜索框 / 关闭按钮实时折射壁纸与滚动内容
         if (searchActive || progress > 0.001f) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = progress }
-                    .background(colors.surface)
-                    .clickable(
-                        enabled = searchActive,
-                        interactionSource = overlayInteraction,
-                        indication = null,
-                        onClick = {},
-                    ),
-            ) {
-                SearchBody(
-                    query = query,
-                    results = results,
-                    history = history,
-                    contentTop = statusTop + 12.dp + LuminaTokens.Size.SearchFieldHeight + 20.dp,
-                    onPickHistory = { term ->
-                        AppGraph.searchHistoryRepository.add(term)
-                        searchState.setTextAndPlaceCursorAtEnd(term)
-                        focusRequester.requestFocus()
-                    },
-                    onClearHistory = {
-                        AppGraph.searchHistoryRepository.clear()
-                    },
-                    onOpenItem = { item ->
-                        val term = query.trim()
+            LuminaGlassSearchLayer(
+                alpha = progress,
+                content = {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clickable(
+                                enabled = searchActive,
+                                interactionSource = overlayInteraction,
+                                indication = null,
+                                onClick = {},
+                            ),
+                    ) {
+                        SearchBody(
+                            query = query,
+                            results = results,
+                            history = history,
+                            contentTop = statusTop + 12.dp + LuminaTokens.Size.SearchFieldHeight + 20.dp,
+                            onPickHistory = { term ->
+                                AppGraph.searchHistoryRepository.add(term)
+                                searchState.setTextAndPlaceCursorAtEnd(term)
+                                focusRequester.requestFocus()
+                            },
+                            onClearHistory = {
+                                AppGraph.searchHistoryRepository.clear()
+                            },
+                            onOpenItem = { item ->
+                                val term = query.trim()
+                                if (term.isNotEmpty()) AppGraph.searchHistoryRepository.add(term)
+                                focusManager.clearFocus()
+                                keyboardController?.hide()
+                                openItem(item, onOpenPage)
+                            },
+                        )
+                    }
+                },
+            ) { searchBackdrop ->
+                // 起点来自当前列表内的搜索框位置（滚动后点击也保持连续）
+                val startLeft = if (inlineRect.width > 0f) inlineRect.left else pagePaddingPx
+                val startTop = if (inlineRestTopPx > 0f) currentInlineTopPx() else fallbackYpx
+                val startWidth = if (inlineRect.width > 0f) inlineRect.width else fallbackWidthPx
+                val fieldHeightPx = if (inlineRect.height > 0f) inlineRect.height else fallbackHeightPx
+                val animatedLeft = startLeft + (pagePaddingPx - startLeft) * progress
+                val animatedTop = startTop + (activeYpx - startTop) * progress
+                val animatedWidth = (startWidth + (targetWidthPx - startWidth) * progress)
+                    .coerceAtLeast(0f)
+
+                // ③ 顶层形变玻璃搜索框：同一枚组件从列表内位置位移 + 收窄到顶部，激活态仍保持玻璃材质
+                LuminaGlassSearchField(
+                    state = searchState,
+                    backdrop = searchBackdrop,
+                    placeholder = tr("搜索设置"),
+                    interactionSource = fieldInteraction,
+                    onKeyboardAction = {
+                        val term = searchState.text.toString().trim()
                         if (term.isNotEmpty()) AppGraph.searchHistoryRepository.add(term)
-                        focusManager.clearFocus()
-                        keyboardController?.hide()
-                        openItem(item, onOpenPage)
                     },
+                    modifier = Modifier
+                        .offset { IntOffset(animatedLeft.roundToInt(), animatedTop.roundToInt()) }
+                        .width(with(density) { animatedWidth.toDp() }),
+                    fieldModifier = Modifier.focusRequester(focusRequester),
                 )
-            }
-        }
 
-        // ③ 顶层形变搜索框：同一枚组件从列表内位置位移 + 收窄到顶部
-        if (searchActive || progress > 0.001f) {
-            LuminaSearchField(
-                state = searchState,
-                placeholder = "搜索设置",
-                interactionSource = fieldInteraction,
-                onKeyboardAction = {
-                    val term = searchState.text.toString().trim()
-                    if (term.isNotEmpty()) AppGraph.searchHistoryRepository.add(term)
-                },
-                modifier = Modifier
-                    .offset { IntOffset(animatedLeft.roundToInt(), animatedTop.roundToInt()) }
-                    .width(with(density) { animatedWidth.toDp() })
-                    .focusRequester(focusRequester),
-            )
-        }
-
-        // ④ 关闭按钮：Miuix IconButton 提供按压反馈，外层仅负责圆形底色与定位
-        if (searchActive || progress > 0.001f) {
-            val closeLeft = rootSize.width - pagePaddingPx - closeSizePx
-            val closeTop = activeYpx + (fieldHeightPx - closeSizePx) / 2f
-            IconButton(
-                onClick = {
-                    haptics.click()
-                    finishSearch()
-                },
-                modifier = Modifier
-                    .offset { IntOffset(closeLeft.roundToInt(), closeTop.roundToInt()) }
-                    .size(LuminaTokens.Size.CloseButton)
-                    .graphicsLayer { alpha = progress }
-                    .clip(CircleShape)
-                    .background(colors.secondaryContainer),
-            ) {
-                Icon(
-                    imageVector = MiuixIcons.Close,
-                    contentDescription = "关闭搜索",
-                    tint = colors.onSurface,
-                    modifier = Modifier.size(22.dp),
+                // ④ 关闭按钮：与搜索框同源的圆形玻璃按钮，从右侧滑入
+                val slideOffset = (1f - progress) * (closeSizePx + closeGapPx)
+                val closeLeft = rootSize.width - pagePaddingPx - closeSizePx + slideOffset
+                val closeTop = activeYpx + (fieldHeightPx - closeSizePx) / 2f
+                LuminaGlassIconButton(
+                    onClick = { finishSearch() },
+                    icon = MiuixIcons.Close,
+                    contentDescription = tr("关闭搜索"),
+                    backdrop = searchBackdrop,
+                    size = LuminaTokens.Size.CloseButton,
+                    modifier = Modifier.offset {
+                        IntOffset(closeLeft.roundToInt(), closeTop.roundToInt())
+                    },
                 )
             }
         }
@@ -432,7 +492,7 @@ private fun SearchBody(
     ) {
         if (query.isBlank()) {
             Text(
-                text = "搜索记录",
+                text = tr("搜索记录"),
                 style = MiuixTheme.textStyles.body1,
                 color = colors.onSurfaceVariantSummary,
                 modifier = Modifier.padding(start = LuminaTokens.Spacing.xs, bottom = LuminaTokens.Spacing.md),
@@ -448,7 +508,7 @@ private fun SearchBody(
                 }
                 Spacer(Modifier.height(32.dp))
                 TextButton(
-                    text = "清除搜索记录",
+                    text = tr("清除搜索记录"),
                     onClick = {
                         haptics.click()
                         onClearHistory()
@@ -461,7 +521,7 @@ private fun SearchBody(
             EmptySearchCard(query)
         } else {
             SmallTitle(
-                text = "搜索结果 · ${results.size}",
+                text = tr("搜索结果 · %1\$d", results.size),
                 insideMargin = PaddingValues(start = 4.dp, top = 4.dp, bottom = 4.dp),
             )
             LuminaCard(
@@ -509,6 +569,7 @@ private fun openItem(item: SettingItem, onOpenPage: (SettingsPage) -> Unit) {
 }
 
 /** 主页面入口右侧当前的动态值（固定值在目录说明里，这里只放会变化的摘要） */
+@Composable
 private fun entryValue(
     id: String,
     themeState: AppThemeState,
@@ -518,12 +579,12 @@ private fun entryValue(
     liveNotificationsEnabled: Boolean,
     proactiveSummary: String?,
 ): String? = when (id) {
-    SettingsCatalog.ID_PERSONALIZATION -> if (themeState.autoDarkMode) "跟随系统" else themeState.mode.label
+    SettingsCatalog.ID_PERSONALIZATION -> if (themeState.autoDarkMode) tr("跟随系统") else themeState.mode.label
     SettingsCatalog.ID_MODEL_SERVICE -> chatSummary
-    SettingsCatalog.ID_MCP_SERVERS -> if (mcpServerCount > 0) "$mcpServerCount 个" else "未添加"
-    SettingsCatalog.ID_ROLE_PROMPTS -> if (rolePromptCount > 0) "$rolePromptCount 个" else "未创建"
+    SettingsCatalog.ID_MCP_SERVERS -> if (mcpServerCount > 0) tr("%1\$d 个", mcpServerCount) else tr("未添加")
+    SettingsCatalog.ID_ROLE_PROMPTS -> if (rolePromptCount > 0) tr("%1\$d 个", rolePromptCount) else tr("未创建")
     SettingsCatalog.ID_PROACTIVE -> proactiveSummary
-    SettingsCatalog.ID_LIVE_NOTIFICATION -> if (liveNotificationsEnabled) "已开启" else "已关闭"
+    SettingsCatalog.ID_LIVE_NOTIFICATION -> if (liveNotificationsEnabled) tr("已开启") else tr("已关闭")
     SettingsCatalog.ID_UPDATE -> BuildConfig.VERSION_NAME
     SettingsCatalog.ID_APP_DETAIL -> BuildConfig.VERSION_NAME
     else -> null
@@ -536,7 +597,7 @@ private fun ProfileRow(
 ) {
     LuminaListRow(
         title = profile.nickname,
-        subtitle = "账号、头像与个人资料",
+        subtitle = tr("账号、头像与个人资料"),
         leading = {
             LuminaAvatar(
                 nickname = profile.nickname,
@@ -636,13 +697,13 @@ private fun EmptySearchCard(query: String) {
         insideMargin = PaddingValues(LuminaTokens.Spacing.xl),
     ) {
         Text(
-            text = "没有找到「$query」相关设置",
+            text = tr("没有找到「%1\$s」相关设置", query),
             style = MiuixTheme.textStyles.title4,
             color = MiuixTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.height(LuminaTokens.Spacing.sm))
         Text(
-            text = "试试「主题」「头像」「版本」等关键词。",
+            text = tr("试试「主题」「头像」「版本」等关键词。"),
             style = MiuixTheme.textStyles.body2,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )

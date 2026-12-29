@@ -1,5 +1,6 @@
 package com.lumina.chat.core.designsystem.component
 
+import com.lumina.chat.core.i18n.tr
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,7 +61,7 @@ fun LuminaEditDialog(
     title: String,
     label: String,
     initialValue: String,
-    confirmText: String = "确定",
+    confirmText: String = tr("确定"),
     validate: ((String) -> String?)? = null,
     onConfirm: (String) -> Unit,
 ) {
@@ -117,7 +118,7 @@ fun LuminaEditDialog(
                     },
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text(text = "取消", style = MiuixTheme.textStyles.button)
+                    Text(text = tr("取消"), style = MiuixTheme.textStyles.button)
                 }
                 GlassDialogButton(
                     onClick = {
@@ -231,7 +232,7 @@ fun LuminaActionDialog(
                 },
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(text = "取消", style = MiuixTheme.textStyles.button)
+                Text(text = tr("取消"), style = MiuixTheme.textStyles.button)
             }
         }
     }
@@ -257,13 +258,13 @@ fun LuminaNewChatDialog(
         show = show,
         onDismissRequest = onDismissRequest,
         backdrop = if (glassSpec.advanced) backdrop else null,
-        title = "新建对话",
+        title = tr("新建对话"),
         material = glassSpec.material,
         stroke = glassSpec.stroke,
     ) {
         Column {
             Text(
-                text = "选择本次对话使用的提示词",
+                text = tr("选择本次对话使用的提示词"),
                 style = MiuixTheme.textStyles.body2,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 modifier = Modifier.padding(bottom = LuminaTokens.Spacing.sm),
@@ -278,8 +279,8 @@ fun LuminaNewChatDialog(
                     onSelect(null)
                 }
                 BasicComponent(
-                    title = "普通对话",
-                    summary = "使用 Lumina 默认助手",
+                    title = tr("普通对话"),
+                    summary = tr("使用 Lumina 默认助手"),
                     onClick = selectNormal,
                     endActions = {
                         RadioButton(
@@ -309,7 +310,7 @@ fun LuminaNewChatDialog(
             }
             if (prompts.isEmpty()) {
                 Text(
-                    text = "还没有角色提示词",
+                    text = tr("还没有角色提示词"),
                     style = MiuixTheme.textStyles.footnote2,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     modifier = Modifier.padding(top = LuminaTokens.Spacing.sm),
@@ -324,7 +325,7 @@ fun LuminaNewChatDialog(
                     },
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text(text = "取消", style = MiuixTheme.textStyles.button)
+                    Text(text = tr("取消"), style = MiuixTheme.textStyles.button)
                 }
                 GlassDialogButton(
                     onClick = {
@@ -335,7 +336,7 @@ fun LuminaNewChatDialog(
                     modifier = Modifier.weight(1f),
                     role = GlassDialogButtonRole.Primary,
                 ) {
-                    Text(text = "开始对话", style = MiuixTheme.textStyles.button)
+                    Text(text = tr("开始对话"), style = MiuixTheme.textStyles.button)
                 }
             }
         }
@@ -413,14 +414,14 @@ fun LuminaAvatarPickerDialog(
                 horizontalArrangement = Arrangement.spacedBy(LuminaTokens.Spacing.sm),
             ) {
                 TextButton(
-                    text = "从相册选择",
+                    text = tr("从相册选择"),
                     onClick = {
                         haptics.click()
                         onPickPhoto()
                     },
                 )
                 TextButton(
-                    text = "恢复默认",
+                    text = tr("恢复默认"),
                     onClick = {
                         haptics.click()
                         onReset()

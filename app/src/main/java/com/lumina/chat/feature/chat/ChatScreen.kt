@@ -1,5 +1,8 @@
 package com.lumina.chat.feature.chat
 
+import com.lumina.chat.core.i18n.trAnywhere
+import com.lumina.chat.core.i18n.localizedSessionTitle
+import com.lumina.chat.core.i18n.tr
 import android.app.Activity
 import android.content.ContextWrapper
 import android.graphics.BitmapFactory
@@ -176,7 +179,7 @@ fun ChatScreen(
         modelLabel.isNotEmpty() -> modelLabel
         else -> config.displayName
     }
-    val inputPlaceholder = if (roleName != null) "给${roleName}发消息…" else "给 Lumina 发消息…"
+    val inputPlaceholder = if (roleName != null) tr("给%1\$s发消息…", roleName) else tr("给 Lumina 发消息…")
 
     val listState = rememberLazyListState()
     val searchListState = rememberLazyListState()
@@ -354,7 +357,7 @@ fun ChatScreen(
                         }
                     },
                     icon = MiuixIcons.ChevronForward,
-                    contentDescription = "回到底部",
+                    contentDescription = tr("回到底部"),
                     backdrop = backdrop,
                     iconModifier = Modifier.rotate(90f),
                     size = 38.dp,
@@ -392,8 +395,8 @@ fun ChatScreen(
     }
 
     GlassPage(
-        title = if (searchActive) "搜索消息" else session?.title ?: "对话",
-        subtitle = if (searchActive) "当前对话" else chatSubtitle,
+        title = if (searchActive) tr("搜索消息") else session?.let { localizedSessionTitle(it.title) } ?: tr("对话"),
+        subtitle = if (searchActive) tr("当前对话") else chatSubtitle,
         backdrop = backdrop,
         scrollBehavior = scrollBehavior,
         isContentScrolled = contentScrolled,
@@ -406,7 +409,7 @@ fun ChatScreen(
                 LuminaGlassIconButton(
                     onClick = { showChatMenu = true },
                     icon = MiuixIcons.More,
-                    contentDescription = "对话操作",
+                    contentDescription = tr("对话操作"),
                 )
             }
         },
@@ -480,7 +483,7 @@ fun ChatScreen(
                             ),
                     ) {
                         Text(
-                            text = "已复制到剪贴板",
+                            text = tr("已复制到剪贴板"),
                             style = MiuixTheme.textStyles.body2,
                             color = MiuixTheme.colorScheme.onPrimary,
                         )
@@ -505,10 +508,10 @@ fun ChatScreen(
         show = showChatMenu,
         onDismissRequest = { showChatMenu = false },
         backdrop = backdrop,
-        title = "对话操作",
+        title = tr("对话操作"),
         actions = listOf(
-            "搜索消息" to { searchActive = true },
-            "清空对话" to { showClearDialog = true },
+            tr("搜索消息") to { searchActive = true },
+            tr("清空对话") to { showClearDialog = true },
         ),
     )
 
@@ -516,9 +519,9 @@ fun ChatScreen(
         show = showClearDialog,
         onDismissRequest = { showClearDialog = false },
         backdrop = backdrop,
-        title = "清空对话",
-        summary = "将删除本会话内的全部消息，且无法恢复。",
-        confirmText = "清空",
+        title = tr("清空对话"),
+        summary = tr("将删除本会话内的全部消息，且无法恢复。"),
+        confirmText = tr("清空"),
         destructive = true,
         onConfirm = {
             showClearDialog = false
@@ -553,7 +556,7 @@ private fun ChatSearchContent(
     ) {
         LuminaSearchField(
             state = queryState,
-            placeholder = "搜索当前对话",
+            placeholder = tr("搜索当前对话"),
             onKeyboardAction = { onSearchAction() },
             modifier = Modifier
                 .fillMaxWidth()
@@ -570,7 +573,7 @@ private fun ChatSearchContent(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = "输入关键词搜索当前对话",
+                        text = tr("输入关键词搜索当前对话"),
                         style = MiuixTheme.textStyles.body2,
                         color = colors.onSurfaceVariantSummary,
                     )
@@ -585,13 +588,13 @@ private fun ChatSearchContent(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = "没有找到相关消息",
+                            text = tr("没有找到相关消息"),
                             style = MiuixTheme.textStyles.title4,
                             color = colors.onSurface,
                         )
                         Spacer(Modifier.size(LuminaTokens.Spacing.xs))
                         Text(
-                            text = "换个关键词试试",
+                            text = tr("换个关键词试试"),
                             style = MiuixTheme.textStyles.body2,
                             color = colors.onSurfaceVariantSummary,
                         )
@@ -600,7 +603,7 @@ private fun ChatSearchContent(
             }
             else -> {
                 Text(
-                    text = "找到 ${results.size} 条消息",
+                    text = tr("找到 %1\$d 条消息", results.size),
                     style = MiuixTheme.textStyles.footnote2,
                     color = colors.onSurfaceVariantSummary,
                     modifier = Modifier.padding(
@@ -661,7 +664,7 @@ private fun SearchResultCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = if (result.role == MessageRole.User) "你" else "AI",
+                text = if (result.role == MessageRole.User) tr("你") else "AI",
                 style = MiuixTheme.textStyles.footnote2,
                 color = if (result.role == MessageRole.User) colors.primary else colors.onSurfaceVariantSummary,
             )
@@ -849,7 +852,7 @@ private fun MessagePhoto(path: String) {
     val image = bitmap ?: return
     Image(
         bitmap = image,
-        contentDescription = "发送的照片",
+        contentDescription = tr("发送的照片"),
         modifier = Modifier
             .widthIn(max = 220.dp)
             .heightIn(max = 260.dp)
@@ -867,7 +870,7 @@ private fun AssistantFooter() {
         horizontalArrangement = Arrangement.spacedBy(LuminaTokens.Spacing.xs),
     ) {
         Text(
-            text = "已停止生成",
+            text = tr("已停止生成"),
             style = MiuixTheme.textStyles.footnote2,
             color = colors.onSurfaceVariantSummary,
             modifier = Modifier.padding(vertical = LuminaTokens.Spacing.xs),
@@ -900,13 +903,13 @@ private fun ToolCallCard(call: ToolCallRecord) {
         ToolCallStatus.ERROR -> colors.error
     }
     val statusText = when (call.status) {
-        ToolCallStatus.RUNNING -> "调用中…"
+        ToolCallStatus.RUNNING -> tr("调用中…")
         ToolCallStatus.SUCCESS -> if (call.durationMs != null) {
-            "已完成 · ${formatToolDuration(call.durationMs)}"
+            tr("已完成 · %1\$s", formatToolDuration(call.durationMs))
         } else {
-            "已完成"
+            tr("已完成")
         }
-        ToolCallStatus.ERROR -> "调用失败"
+        ToolCallStatus.ERROR -> tr("调用失败")
     }
     Column(
         modifier = Modifier
@@ -963,7 +966,7 @@ private fun ToolCallCard(call: ToolCallRecord) {
             }
             Icon(
                 imageVector = MiuixIcons.ChevronForward,
-                contentDescription = if (expanded) "收起工具详情" else "查看工具详情",
+                contentDescription = if (expanded) tr("收起工具详情") else tr("查看工具详情"),
                 tint = colors.onSurfaceVariantActions,
                 modifier = Modifier
                     .size(18.dp)
@@ -981,19 +984,19 @@ private fun ToolCallCard(call: ToolCallRecord) {
                 HorizontalDivider(color = colors.onSurfaceVariantSummary.copy(alpha = 0.16f))
                 Spacer(Modifier.size(LuminaTokens.Spacing.sm))
                 ToolDetailSection(
-                    label = "工具",
+                    label = tr("工具"),
                     value = call.displaySubtitle,
                     valueColor = colors.onSurface,
                 )
                 Spacer(Modifier.size(LuminaTokens.Spacing.sm))
                 ToolDetailSection(
-                    label = "参数",
+                    label = tr("参数"),
                     value = formatToolArguments(call.arguments),
                     valueColor = colors.onSurface,
                 )
                 Spacer(Modifier.size(LuminaTokens.Spacing.sm))
                 ToolDetailSection(
-                    label = if (isError) "错误信息" else "返回结果",
+                    label = if (isError) tr("错误信息") else tr("返回结果"),
                     value = formatToolResult(call),
                     valueColor = if (isError) colors.error else colors.onSurface,
                 )
@@ -1036,13 +1039,13 @@ private fun ToolStatusGlyph(status: ToolCallStatus) {
         }
         ToolCallStatus.SUCCESS -> Icon(
             imageVector = MiuixIcons.Ok,
-            contentDescription = "工具调用成功",
+            contentDescription = tr("工具调用成功"),
             tint = LuminaTokens.Tint.Green,
             modifier = Modifier.size(16.dp),
         )
         ToolCallStatus.ERROR -> Icon(
             imageVector = MiuixIcons.Info,
-            contentDescription = "工具调用失败",
+            contentDescription = tr("工具调用失败"),
             tint = colors.error,
             modifier = Modifier.size(16.dp),
         )
@@ -1080,7 +1083,7 @@ private fun formatToolDuration(durationMs: Long): String =
 
 private fun formatToolArguments(raw: String): String {
     val trimmed = raw.trim()
-    if (trimmed.isEmpty() || trimmed == "{}") return "无参数"
+    if (trimmed.isEmpty() || trimmed == "{}") return trAnywhere("无参数")
     val formatted = runCatching {
         when {
             trimmed.startsWith("{") -> JSONObject(trimmed).toString(2)
@@ -1095,9 +1098,9 @@ private fun formatToolResult(call: ToolCallRecord): String {
     val raw = call.result?.trim().orEmpty()
     if (raw.isEmpty()) {
         return when (call.status) {
-            ToolCallStatus.RUNNING -> "正在等待工具返回…"
-            ToolCallStatus.ERROR -> "工具返回错误"
-            ToolCallStatus.SUCCESS -> "（无返回内容）"
+            ToolCallStatus.RUNNING -> trAnywhere("正在等待工具返回…")
+            ToolCallStatus.ERROR -> trAnywhere("工具返回错误")
+            ToolCallStatus.SUCCESS -> trAnywhere("（无返回内容）")
         }
     }
     return truncateToolText(raw)
@@ -1107,7 +1110,7 @@ private fun truncateToolText(text: String): String =
     if (text.length <= TOOL_DETAIL_MAX_CHARS) {
         text
     } else {
-        text.take(TOOL_DETAIL_MAX_CHARS) + "\n…（仅展示前 $TOOL_DETAIL_MAX_CHARS 字）"
+        text.take(TOOL_DETAIL_MAX_CHARS) + trAnywhere("\n…（仅展示前 %1\$d 字）", TOOL_DETAIL_MAX_CHARS)
     }
 
 private const val TOOL_DETAIL_MAX_CHARS = 1_600
@@ -1157,7 +1160,7 @@ private fun EmptyChatHint(configured: Boolean) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = if (configured) "发送第一条消息，开始对话" else "尚未配置模型",
+                text = if (configured) tr("发送第一条消息，开始对话") else tr("尚未配置模型"),
                 style = MiuixTheme.textStyles.body2,
                 color = colors.onSurfaceVariantSummary,
                 textAlign = TextAlign.Center,
@@ -1165,7 +1168,7 @@ private fun EmptyChatHint(configured: Boolean) {
             if (!configured) {
                 Spacer(Modifier.size(LuminaTokens.Spacing.xs))
                 Text(
-                    text = "请先到「设置 → 模型服务」完成配置",
+                    text = tr("请先到「设置 → 模型服务」完成配置"),
                     style = MiuixTheme.textStyles.footnote2,
                     color = colors.onSurfaceVariantSummary,
                     textAlign = TextAlign.Center,

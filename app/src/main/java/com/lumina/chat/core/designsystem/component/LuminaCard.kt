@@ -25,10 +25,11 @@ fun LuminaCard(
     onClick: (() -> Unit)? = null,
     insideMargin: PaddingValues = PaddingValues(LuminaTokens.Spacing.card),
     cornerRadius: Dp = LuminaTokens.Radius.card,
+    containerAlpha: Float = LuminaTokens.Alpha.CardSurface,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = CardDefaults.defaultColors(
-        color = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = LuminaTokens.Alpha.CardSurface),
+        color = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = containerAlpha),
     )
     if (onClick != null) {
         val haptics = LocalLuminaHaptics.current

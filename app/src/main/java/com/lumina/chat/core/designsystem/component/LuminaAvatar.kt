@@ -1,5 +1,6 @@
 package com.lumina.chat.core.designsystem.component
 
+import com.lumina.chat.core.i18n.tr
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -59,7 +60,7 @@ fun LuminaAvatar(
     if (bitmap != null) {
         Image(
             bitmap = bitmap.asImageBitmap(),
-            contentDescription = "$nickname 的头像",
+            contentDescription = tr("%1\$s 的头像", nickname),
             contentScale = ContentScale.Crop,
             modifier = modifier
                 .size(size)

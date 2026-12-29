@@ -1,5 +1,7 @@
 package com.lumina.chat.feature.update
 
+import com.lumina.chat.core.i18n.trAnywhere
+import com.lumina.chat.core.i18n.tr
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -40,12 +42,12 @@ fun UpdateDialogHost(backdrop: LayerBackdrop) {
                 show = promptVisible,
                 onDismissRequest = manager::dismissPrompt,
                 backdrop = backdrop,
-                title = "发现新版本",
+                title = tr("发现新版本"),
                 summary = summary,
                 notes = current.info.changelog,
-                primaryText = "立即更新",
+                primaryText = tr("立即更新"),
                 onPrimary = manager::startDownload,
-                secondaryText = "稍后",
+                secondaryText = tr("稍后"),
                 onSecondary = manager::dismissPrompt,
             )
         }
@@ -57,14 +59,14 @@ fun UpdateDialogHost(backdrop: LayerBackdrop) {
                 show = true,
                 onDismissRequest = {},
                 backdrop = backdrop,
-                title = "正在下载更新",
+                title = tr("正在下载更新"),
                 summary = if (progress != null) {
                     "v${current.info.versionName} · $percent%"
                 } else {
                     "v${current.info.versionName}"
                 },
                 progress = progress,
-                primaryText = "下载中",
+                primaryText = tr("下载中"),
                 primaryEnabled = false,
                 onPrimary = {},
                 secondaryText = null,
@@ -76,10 +78,10 @@ fun UpdateDialogHost(backdrop: LayerBackdrop) {
                 show = promptVisible,
                 onDismissRequest = manager::dismissPrompt,
                 backdrop = backdrop,
-                title = "更新已下载",
+                title = tr("更新已下载"),
                 summary = "v${current.info.versionName}",
-                notes = "点击安装后将交由系统完成更新",
-                primaryText = "安装更新",
+                notes = tr("点击安装后将交由系统完成更新"),
+                primaryText = tr("安装更新"),
                 onPrimary = {
                     if (manager.hasInstallPermission()) {
                         manager.installCurrent()
@@ -87,11 +89,11 @@ fun UpdateDialogHost(backdrop: LayerBackdrop) {
                         try {
                             installLauncher.launch(manager.installPermissionIntent())
                         } catch (_: Exception) {
-                            manager.reportInstallError("无法打开系统设置")
+                            manager.reportInstallError(trAnywhere("无法打开系统设置"))
                         }
                     }
                 },
-                secondaryText = "稍后",
+                secondaryText = tr("稍后"),
                 onSecondary = manager::dismissPrompt,
             )
         }
@@ -100,15 +102,15 @@ fun UpdateDialogHost(backdrop: LayerBackdrop) {
             show = promptVisible,
             onDismissRequest = manager::dismissPrompt,
             backdrop = backdrop,
-            title = "检查更新",
-            summary = "当前已是最新版本",
+            title = tr("检查更新"),
+            summary = tr("当前已是最新版本"),
         )
 
         is UpdateState.Failed -> LuminaInfoDialog(
             show = promptVisible,
             onDismissRequest = manager::dismissPrompt,
             backdrop = backdrop,
-            title = "更新提示",
+            title = tr("更新提示"),
             summary = current.message,
         )
 

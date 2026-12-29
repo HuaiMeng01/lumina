@@ -77,9 +77,6 @@ object LuminaTokens {
         /** 搜索输入框高度 */
         val SearchFieldHeight = 48.dp
 
-        /** 设置页搜索栏区域高度 */
-        val SettingsSearchBarArea = 58.dp
-
         /** 未读红点 */
         val UnreadDot = 8.dp
 
@@ -102,12 +99,21 @@ object LuminaTokens {
         const val Medium = 240
         const val Slow = 360
         const val Ambient = 24_000
+
+        /** 应用详情极光色板在暖色与冷色之间往返的半周期 */
+        const val AuroraColor = 6_000
+
+        /** 应用详情极光色团沿椭圆轨迹漂移的半周期 */
+        const val AuroraDrift = 12_000
     }
 
     /** 透明度约定：卡片与气泡用实色表面，对齐 HyperOS 的白卡 / 深灰卡观感 */
     object Alpha {
         /** 内容卡片底色透明度 */
         const val CardSurface = 1.0f
+
+        /** 极光背景上的半透明卡片 */
+        const val FrostedCard = 0.72f
 
         /** 用户气泡 */
         const val UserBubble = 1.0f

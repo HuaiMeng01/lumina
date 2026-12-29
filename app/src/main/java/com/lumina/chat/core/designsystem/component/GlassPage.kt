@@ -1,5 +1,6 @@
 package com.lumina.chat.core.designsystem.component
 
+import com.lumina.chat.core.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -160,6 +161,7 @@ fun GlassPage(
             backdrop = if (glassSpec.advanced) backdrop else null,
             scrollBehavior = scrollBehavior,
             expandable = expandable,
+            progressiveBlur = glassSpec.advanced,
             style = glassSpec.style,
             material = glassSpec.material,
             stroke = glassSpec.stroke,
@@ -168,7 +170,7 @@ fun GlassPage(
                     LuminaGlassIconButton(
                         onClick = onBack,
                         icon = MiuixIcons.Back,
-                        contentDescription = "返回",
+                        contentDescription = tr("返回"),
                     )
                 }
             },
@@ -227,13 +229,13 @@ fun GlassPage(
 
 /** 读取系统栏高度，供不涉及玻璃的普通布局使用 */
 @Composable
-private fun rememberInsets(): Insets {
+internal fun rememberInsets(): Insets {
     val status = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     return Insets(status, nav)
 }
 
-private data class Insets(val statusTop: Dp, val navBottom: Dp)
+internal data class Insets(val statusTop: Dp, val navBottom: Dp)
 
 /** 玻璃顶栏里的圆角图标按钮（在顶栏的 actions / navigationIcon 插槽中使用，自动继承顶栏采样） */
 @Composable
@@ -444,8 +446,8 @@ fun LuminaConfirmDialog(
     backdrop: LayerBackdrop,
     title: String,
     summary: String,
-    confirmText: String = "确定",
-    dismissText: String = "取消",
+    confirmText: String = tr("确定"),
+    dismissText: String = tr("取消"),
     destructive: Boolean = false,
     onConfirm: () -> Unit,
 ) {
@@ -496,7 +498,7 @@ fun LuminaInfoDialog(
     backdrop: LayerBackdrop,
     title: String,
     summary: String,
-    confirmText: String = "知道了",
+    confirmText: String = tr("知道了"),
 ) {
     val spec = LocalLuminaGlassSpec.current
     val haptics = LocalLuminaHaptics.current

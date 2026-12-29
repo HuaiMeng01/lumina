@@ -1,5 +1,6 @@
 package com.lumina.chat.feature.home
 
+import com.lumina.chat.core.navigation.label
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
@@ -48,6 +49,8 @@ import com.lumina.chat.core.designsystem.theme.LuminaTheme
 import com.lumina.chat.core.designsystem.token.LuminaTokens
 import com.lumina.chat.core.navigation.AppTab
 import com.lumina.chat.data.AppGraph
+import com.lumina.chat.data.AppShortcuts
+import com.lumina.chat.data.model.DEFAULT_SESSION_TITLE
 import com.lumina.chat.feature.chat.ChatScreen
 import com.lumina.chat.feature.messages.MessagesScreen
 import com.lumina.chat.feature.settings.AppDetailScreen
@@ -109,6 +112,8 @@ private sealed interface AppDestination {
 fun LuminaApp(
     openSessionRequest: String? = null,
     onOpenSessionHandled: () -> Unit = {},
+    shortcutRequest: AppShortcuts.Request? = null,
+    onShortcutHandled: () -> Unit = {},
 ) {
     val themeState = remember {
         val repository = AppGraph.appearanceRepository
@@ -164,6 +169,38 @@ fun LuminaApp(
                 openSessionId = target
             }
             onOpenSessionHandled()
+        }
+
+        // 处理桌面长按快捷方式：新建对话 / 继续最近对话 / 模型服务
+        LaunchedEffect(shortcutRequest) {
+            val request = shortcutRequest ?: return@LaunchedEffect
+            when (request.action) {
+                AppShortcuts.Action.NewChat -> {
+                    selectedTab = AppTab.Messages.ordinal
+                    settingsPageName = SettingsPage.Main.name
+                    settingsSearchActive = false
+                    val session = AppGraph.chatRepository.createSession(DEFAULT_SESSION_TITLE, null)
+                    openSessionId = session.id
+                }
+
+                AppShortcuts.Action.RecentChat -> {
+                    selectedTab = AppTab.Messages.ordinal
+                    settingsPageName = SettingsPage.Main.name
+                    settingsSearchActive = false
+                    val sessions = AppGraph.chatRepository.sessions.value
+                    val target = request.sessionId?.takeIf { id -> sessions.any { it.id == id } }
+                        ?: sessions.firstOrNull()?.id
+                    openSessionId = target
+                }
+
+                AppShortcuts.Action.ModelService -> {
+                    openSessionId = null
+                    selectedTab = AppTab.Settings.ordinal
+                    settingsPageName = SettingsPage.ModelService.name
+                    settingsSearchActive = false
+                }
+            }
+            onShortcutHandled()
         }
 
         val settingsSearchOpen = selectedTab == AppTab.Settings.ordinal &&

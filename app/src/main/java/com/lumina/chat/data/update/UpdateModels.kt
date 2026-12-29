@@ -4,8 +4,9 @@ data class AppUpdateInfo(
     val versionName: String,
     val tagName: String,
     val changelog: String,
-    val apkUrl: String,
+    val apkUrl: String?,
     val apkSizeBytes: Long?,
+    val publishedAt: String = "",
 )
 
 sealed interface UpdateState {

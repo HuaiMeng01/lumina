@@ -524,6 +524,7 @@ private fun entryValue(
     SettingsCatalog.ID_ROLE_PROMPTS -> if (rolePromptCount > 0) "$rolePromptCount 个" else "未创建"
     SettingsCatalog.ID_PROACTIVE -> proactiveSummary
     SettingsCatalog.ID_LIVE_NOTIFICATION -> if (liveNotificationsEnabled) "已开启" else "已关闭"
+    SettingsCatalog.ID_UPDATE -> BuildConfig.VERSION_NAME
     SettingsCatalog.ID_APP_DETAIL -> BuildConfig.VERSION_NAME
     else -> null
 }
@@ -659,6 +660,7 @@ private fun iconFor(item: SettingItem): ImageVector {
         SettingsPage.Chat -> MiuixIcons.Messages
         SettingsPage.Proactive -> MiuixIcons.Messages
         SettingsPage.LiveNotification -> MiuixIcons.Update
+        SettingsPage.Update -> MiuixIcons.Update
         SettingsPage.AppDetail -> MiuixIcons.Info
         SettingsPage.Main -> MiuixIcons.Search
     }
@@ -675,6 +677,7 @@ private fun tintFor(item: SettingItem): Color {
         SettingsPage.Chat -> LuminaTokens.Tint.Blue
         SettingsPage.Proactive -> LuminaTokens.Tint.Purple
         SettingsPage.LiveNotification -> LuminaTokens.Tint.Green
+        SettingsPage.Update -> LuminaTokens.Tint.Blue
         SettingsPage.AppDetail -> LuminaTokens.Tint.Gray
         SettingsPage.Main -> LuminaTokens.Tint.Blue
     }

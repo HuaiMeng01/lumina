@@ -27,6 +27,7 @@ enum class SettingsPage(val title: String, val subtitle: String) {
     Chat("对话设置", "回复方式与消息存储"),
     Proactive("主动消息", "随机时间主动发消息"),
     LiveNotification("实况通知", "回复进度与系统权限"),
+    Update("更新", "检查新版本与更新日志"),
     AppDetail("应用详情", "版本与基础信息"),
 }
 
@@ -76,6 +77,7 @@ object SettingsCatalog {
     const val ID_CHAT = "chat.entry"
     const val ID_PROACTIVE = "proactive.entry"
     const val ID_LIVE_NOTIFICATION = "liveNotification.entry"
+    const val ID_UPDATE = "update.entry"
     const val ID_APP_DETAIL = "appDetail.entry"
 
     // ---- 个人资料（我的信息） ----
@@ -211,11 +213,21 @@ object SettingsCatalog {
             targetPage = SettingsPage.LiveNotification,
         ),
         SettingItem(
+            id = ID_UPDATE,
+            page = SettingsPage.Main,
+            title = "更新",
+            summary = "检查新版本与更新日志",
+            keywords = listOf("更新", "检查更新", "新版本", "升级", "版本", "更新日志", "changelog", "update", "upgrade"),
+            icon = MiuixIcons.Update,
+            iconTint = LuminaTokens.Tint.Blue,
+            targetPage = SettingsPage.Update,
+        ),
+        SettingItem(
             id = ID_APP_DETAIL,
             page = SettingsPage.Main,
             title = "应用详情",
             summary = "版本与基础信息",
-            keywords = listOf("关于", "版本", "更新", "检查更新", "升级", "新版本", "包名", "引擎", "miuix", "about", "version", "info"),
+            keywords = listOf("关于", "版本", "版本号", "包名", "引擎", "miuix", "about", "version", "info"),
             icon = MiuixIcons.Info,
             iconTint = LuminaTokens.Tint.Gray,
             targetPage = SettingsPage.AppDetail,
@@ -482,7 +494,7 @@ object SettingsCatalog {
             page = SettingsPage.AppDetail,
             title = "版本",
             summary = BuildConfig.VERSION_NAME,
-            keywords = listOf("版本", "版本号", "更新", "build", "version"),
+            keywords = listOf("版本", "版本号", "build", "version"),
         ),
         SettingItem(
             id = ID_APP_PACKAGE,
@@ -516,7 +528,7 @@ object SettingsCatalog {
         SettingsSection(itemIds = listOf(ID_MODEL_SERVICE, ID_MCP_SERVERS)),
         SettingsSection(itemIds = listOf(ID_ROLE_PROMPTS, ID_CHAT, ID_PROACTIVE)),
         SettingsSection(itemIds = listOf(ID_PERSONALIZATION, ID_LIVE_NOTIFICATION)),
-        SettingsSection(itemIds = listOf(ID_APP_DETAIL)),
+        SettingsSection(itemIds = listOf(ID_UPDATE, ID_APP_DETAIL)),
     )
 
     private val byId: Map<String, SettingItem> = items.associateBy { it.id }

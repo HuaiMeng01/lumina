@@ -91,3 +91,56 @@ fun LuminaGlassFloatingActionBar(
         }
     }
 }
+
+/**
+ * 底部悬浮次级操作条：白色薄玻璃胶囊 + Miuix [Button]。
+ * 用于「检查更新」这类不抢主操作色的悬浮按钮；高级材质关闭时退回 surfaceContainer 纯色胶囊。
+ */
+@Composable
+fun LuminaGlassFloatingButton(
+    text: String,
+    onClick: () -> Unit,
+    backdrop: LayerBackdrop,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    outSidePadding: PaddingValues = PaddingValues(
+        horizontal = LuminaTokens.Spacing.page,
+        vertical = LuminaTokens.Spacing.sm,
+    ),
+) {
+    val spec = LocalLuminaGlassSpec.current
+    val haptics = LocalLuminaHaptics.current
+    val colors = MiuixTheme.colorScheme
+    GlassFloatingToolbar(
+        modifier = modifier.fillMaxWidth(),
+        backdrop = if (spec.advanced) backdrop else null,
+        cornerRadius = LuminaTokens.Radius.sheet,
+        outSidePadding = outSidePadding,
+        style = spec.style,
+        material = spec.material,
+        fill = colors.surfaceContainer,
+        stroke = spec.stroke,
+        shadow = GlassShadows.Regular,
+    ) {
+        Button(
+            onClick = {
+                if (enabled) {
+                    haptics.click()
+                    onClick()
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+            cornerRadius = LuminaTokens.Radius.sheet,
+            colors = ButtonDefaults.buttonColors(
+                color = Color.Transparent,
+                disabledColor = Color.Transparent,
+                contentColor = colors.onSurface,
+                disabledContentColor = colors.onSurface.copy(alpha = 0.45f),
+            ),
+            insideMargin = PaddingValues(vertical = 14.dp),
+        ) {
+            Text(text = text, style = MiuixTheme.textStyles.button)
+        }
+    }
+}

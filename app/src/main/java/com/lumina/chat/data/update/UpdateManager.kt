@@ -25,8 +25,8 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 /**
- * 应用内更新：从 Gitee Release 读取最新正式版，下载 APK 并交给系统安装。
- * 只在 Release 包启用；Debug 包与 Release 包 applicationId 不同，不能互相覆盖安装。
+ * 应用内更新：从 Gitee Release 读取正式版本列表，下载 APK 并交给系统安装。
+ * 只在 Release 包启用检查与安装；Debug 包与 Release 包 applicationId 不同，不能互相覆盖安装。
  */
 class UpdateManager(context: Context) {
     private val appContext = context.applicationContext
@@ -45,8 +45,18 @@ class UpdateManager(context: Context) {
     private val _promptVisible = MutableStateFlow(false)
     val promptVisible: StateFlow<Boolean> = _promptVisible.asStateFlow()
 
+    /** 正式版本列表（按版本号倒序），供更新页展示日志 */
+    private val _releases = MutableStateFlow<List<AppUpdateInfo>>(emptyList())
+    val releases: StateFlow<List<AppUpdateInfo>> = _releases.asStateFlow()
+
+    private val _releasesLoading = MutableStateFlow(false)
+    val releasesLoading: StateFlow<Boolean> = _releasesLoading.asStateFlow()
+
     @Volatile
     private var autoCheckStarted = false
+
+    @Volatile
+    private var releasesLoaded = false
 
     /** 打开应用时静默检查一次：只在新版本可用时弹窗，失败不打扰用户 */
     fun autoCheck() {
@@ -66,7 +76,34 @@ class UpdateManager(context: Context) {
         }
     }
 
-    /** 应用详情页的「检查更新」入口：根据当前状态决定重新检查或重新打开更新弹窗 */
+    /** 更新页打开时拉取版本日志；已有缓存且不强制刷新时不重复请求 */
+    fun refreshReleases(force: Boolean = false) {
+        if (releasesLoaded && !force) return
+        if (_releasesLoading.value) return
+        _releasesLoading.value = true
+        scope.launch {
+            try {
+                when (val result = fetchReleaseFeed()) {
+                    is FeedResult.Success -> {
+                        applyReleases(result.releases)
+                        val newest = result.releases.firstOrNull()
+                        if (!BuildConfig.DEBUG &&
+                            newest != null &&
+                            VersionCompare.isNewer(newest.versionName, BuildConfig.VERSION_NAME) &&
+                            (_state.value is UpdateState.Idle || _state.value is UpdateState.UpToDate)
+                        ) {
+                            _state.value = UpdateState.Available(newest)
+                        }
+                    }
+                    is FeedResult.Failure -> Unit
+                }
+            } finally {
+                _releasesLoading.value = false
+            }
+        }
+    }
+
+    /** 更新页的「检查更新」按钮：根据当前状态决定重新检查或重新打开更新弹窗 */
     fun onManualCheckClicked() {
         when (_state.value) {
             is UpdateState.Available, is UpdateState.Ready -> showPrompt()
@@ -83,6 +120,7 @@ class UpdateManager(context: Context) {
         val current = _state.value
         if (current is UpdateState.Checking || current is UpdateState.Downloading) return
         _state.value = UpdateState.Checking
+        _promptVisible.value = false
         scope.launch {
             when (val result = fetchLatestRelease()) {
                 is FetchResult.Available -> {
@@ -181,7 +219,29 @@ class UpdateManager(context: Context) {
         _promptVisible.value = true
     }
 
-    private suspend fun fetchLatestRelease(): FetchResult = withContext(Dispatchers.IO) {
+    private fun applyReleases(releases: List<AppUpdateInfo>) {
+        _releases.value = releases
+        releasesLoaded = true
+    }
+
+    private suspend fun fetchLatestRelease(): FetchResult {
+        return when (val feed = fetchReleaseFeed()) {
+            is FeedResult.Failure -> FetchResult.Failure(feed.message)
+            is FeedResult.Success -> {
+                applyReleases(feed.releases)
+                val latest = feed.releases.first()
+                if (!VersionCompare.isNewer(latest.versionName, BuildConfig.VERSION_NAME)) {
+                    FetchResult.UpToDate
+                } else if (latest.apkUrl == null) {
+                    FetchResult.Failure("最新版本缺少安装包")
+                } else {
+                    FetchResult.Available(latest)
+                }
+            }
+        }
+    }
+
+    private suspend fun fetchReleaseFeed(): FeedResult = withContext(Dispatchers.IO) {
         try {
             val request = Request.Builder()
                 .url(RELEASES_URL)
@@ -191,54 +251,60 @@ class UpdateManager(context: Context) {
                 .build()
             apiClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) {
-                    return@withContext FetchResult.Failure("检查失败，请稍后重试")
+                    return@withContext FeedResult.Failure("检查失败，请稍后重试")
                 }
                 val body = response.body?.string().orEmpty()
-                val releases = JSONArray(body)
-                var bestRelease: JSONObject? = null
-                var bestVersion = ""
-                for (index in 0 until releases.length()) {
-                    val release = releases.optJSONObject(index) ?: continue
-                    if (release.optBoolean("prerelease", false)) continue
-                    if (release.optBoolean("draft", false)) continue
-                    val tag = release.optString("tag_name").trim()
-                    val version = tag.removePrefix("v").removePrefix("V")
-                        .ifBlank { release.optString("name").trim() }
-                    if (version.isBlank()) continue
-                    if (bestRelease == null || VersionCompare.compare(version, bestVersion) > 0) {
-                        bestRelease = release
-                        bestVersion = version
+                val array = JSONArray(body)
+                val releases = buildList {
+                    for (index in 0 until array.length()) {
+                        val release = array.optJSONObject(index) ?: continue
+                        parseRelease(release)?.let(::add)
                     }
                 }
-                if (bestRelease == null || !VersionCompare.isNewer(bestVersion, BuildConfig.VERSION_NAME)) {
-                    return@withContext FetchResult.UpToDate
+                    .distinctBy { it.versionName }
+                    .sortedWith { a, b -> VersionCompare.compare(b.versionName, a.versionName) }
+                if (releases.isEmpty()) {
+                    FeedResult.Failure("暂无可用的版本信息")
+                } else {
+                    FeedResult.Success(releases)
                 }
-                val asset = findApkAsset(bestRelease.optJSONArray("assets"))
-                    ?: return@withContext FetchResult.Failure("最新版本缺少安装包")
-                val info = AppUpdateInfo(
-                    versionName = bestVersion,
-                    tagName = bestRelease.optString("tag_name").trim(),
-                    changelog = bestRelease.optString("body").trim().ifBlank { "暂无更新说明" },
-                    apkUrl = asset.downloadUrl,
-                    apkSizeBytes = asset.sizeBytes,
-                )
-                FetchResult.Available(info)
             }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            FetchResult.Failure("检查失败，请检查网络后重试")
+            FeedResult.Failure("检查失败，请检查网络后重试")
         }
     }
 
+    private fun parseRelease(release: JSONObject): AppUpdateInfo? {
+        if (release.optBoolean("prerelease", false)) return null
+        if (release.optBoolean("draft", false)) return null
+        val tag = release.optString("tag_name").trim()
+        val version = tag.removePrefix("v").removePrefix("V")
+            .ifBlank { release.optString("name").trim() }
+        if (version.isBlank()) return null
+        val asset = findApkAsset(release.optJSONArray("assets"))
+        val publishedAt = release.optString("created_at").trim()
+            .ifBlank { release.optString("released_at").trim() }
+        return AppUpdateInfo(
+            versionName = version,
+            tagName = tag,
+            changelog = release.optString("body").trim().ifBlank { "暂无更新说明" },
+            apkUrl = asset?.downloadUrl,
+            apkSizeBytes = asset?.sizeBytes,
+            publishedAt = publishedAt,
+        )
+    }
+
     private suspend fun downloadApk(info: AppUpdateInfo): File = withContext(Dispatchers.IO) {
+        val url = info.apkUrl ?: throw IOException("missing apk url")
         val dir = File(appContext.cacheDir, "updates").apply { mkdirs() }
         val safeVersion = info.versionName.replace(Regex("[^A-Za-z0-9._-]"), "_")
         val target = File(dir, "Lumina-$safeVersion.apk")
         val partial = File(dir, "Lumina-$safeVersion.apk.part")
         partial.delete()
         val request = Request.Builder()
-            .url(info.apkUrl)
+            .url(url)
             .header("User-Agent", "Lumina/${BuildConfig.VERSION_NAME}")
             .get()
             .build()
@@ -306,6 +372,11 @@ class UpdateManager(context: Context) {
         data class Available(val info: AppUpdateInfo) : FetchResult
         data object UpToDate : FetchResult
         data class Failure(val message: String) : FetchResult
+    }
+
+    private sealed interface FeedResult {
+        data class Success(val releases: List<AppUpdateInfo>) : FeedResult
+        data class Failure(val message: String) : FeedResult
     }
 
     private companion object {

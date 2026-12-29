@@ -1,6 +1,6 @@
 # Lumina UI 规范
 
-> 版本：v0.1.0　UI 引擎：Miuix 0.9.5-beta03（`miuix-ui` / `miuix-glass` / `miuix-icons`）
+> 版本：v1.1.0　UI 引擎：Miuix 0.9.5-beta03（`miuix-ui` / `miuix-glass` / `miuix-icons`）
 > 适用代码：`app/src/main/java/com/lumina/chat/core/designsystem/` 与全部 `feature/`
 
 ---

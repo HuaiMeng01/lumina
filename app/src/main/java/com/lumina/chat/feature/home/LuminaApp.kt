@@ -62,6 +62,7 @@ import com.lumina.chat.feature.settings.RolePromptsScreen
 import com.lumina.chat.feature.settings.SettingsPage
 import com.lumina.chat.feature.settings.SettingsScreen
 import com.lumina.chat.feature.update.UpdateDialogHost
+import com.lumina.chat.feature.update.UpdateScreen
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -544,6 +545,11 @@ private fun DestinationContent(
             )
 
             SettingsPage.LiveNotification -> LiveNotificationScreen(
+                backdrop = settingsSubBackdrop,
+                onBack = onBackFromSubpage,
+            )
+
+            SettingsPage.Update -> UpdateScreen(
                 backdrop = settingsSubBackdrop,
                 onBack = onBackFromSubpage,
             )

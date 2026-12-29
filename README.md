@@ -5,7 +5,7 @@
 - 应用个性化：外观 / 材质与色彩 / 交互三个分区；支持**自动切换深色模式**（跟随系统深浅色）、**预测性返回**（系统边缘返回手势跟手预览上一页，松手完成、取消回弹）与**触感反馈**（点击、开关切换、底部导航滑动刻度、长按）；所有个性化选项经 `AppearanceRepository` 持久化到 SharedPreferences `lumina_appearance`，重启后保持。
 - MCP 工具调用：设置首页新增「MCP 服务」，支持多服务器管理、连接诊断、启用开关与「保存并连接」；对话最多连续 5 轮工具调用，系统提示词注入工具清单，工具结果实时回传模型继续作答；聊天页在 AI 气泡内展示可展开的工具调用卡片，并随消息持久化。
 - 主动消息：在「设置 › 主动消息」中开启后，按随机间隔向选中的会话发送消息（不调用 MCP）；支持独立通知渠道、未读红点、免打扰时段、每日上限、立即试一次、发送记录与清空记录。
-- 应用更新：打开应用时静默检查 Gitee Release 最新正式版，也可在「应用详情 › 检查更新」手动检查；发现新版本后可应用内下载 APK 并交由系统安装。
+- 应用更新：打开应用时静默检查 Gitee Release 最新正式版，也可在「设置 › 更新」手动检查；更新页展示版本概览与更新日志，支持卡片翻面查看完整日志、应用内下载 APK 并交由系统安装。
 - 包名：`com.lumina.chat`（debug 后缀 `.debug`）
 - 最低系统：Android 13（API 33，`miuix-blur` 的 AGSL 渐进模糊依赖 API 33 `RuntimeShader`）
 - 目标系统：API 35，编译 SDK 37.2
@@ -116,6 +116,9 @@ app/src/main/java/com/lumina/chat/
     ├── home/LuminaApp.kt               # 应用外壳：主题、系统栏、背板、Tab 切换、返回栈
     ├── messages/MessagesScreen.kt      # 消息页
     ├── chat/ChatScreen.kt              # 会话页
+    ├── update/
+    │   ├── UpdateScreen.kt             # 更新页：版本卡 + 更新日志卡片翻转 + 玻璃「检查更新」按钮
+    │   └── UpdateDialogHost.kt         # 全局更新弹窗宿主（下载进度 / 安装）
     └── settings/
         ├── SettingsCatalog.kt          # 设置项单一数据源（注册表 + 搜索）
         ├── SettingsScreen.kt           # 设置首页：搜索 + 资料卡 + 分组入口
@@ -282,8 +285,8 @@ object AppGraph {
 
 ### 4.9 应用更新
 
-- **版本源**：`UpdateManager` 请求 Gitee Releases API `GET /api/v5/repos/huaimenga/lumina/releases?per_page=20`，跳过预发布版本，按版本号选出最新正式版，并读取 `.apk` 附件的 `browser_download_url` 与 `body` 更新说明。
-- **触发方式**：`MainActivity.onCreate` 调用 `autoCheck()` 静默检查一次，仅发现新版本时弹出更新弹窗；「设置 › 应用详情 › 检查更新」可手动检查并展示检查中 / 有新版本 / 下载进度 / 待安装 / 已是最新 / 重试状态。
+- **版本源**：`UpdateManager` 请求 Gitee Releases API `GET /api/v5/repos/huaimenga/lumina/releases?per_page=20`，跳过预发布版本，按版本号倒序保存正式版列表；检查更新时选出最新正式版，并读取 `.apk` 附件的 `browser_download_url`、`created_at` 与 `body` 更新说明。
+- **触发方式**：`MainActivity.onCreate` 调用 `autoCheck()` 静默检查一次，仅发现新版本时弹出更新弹窗；「设置 › 更新」进入独立更新页，展示版本概览卡、最新更新日志与底部玻璃「检查更新」按钮，点击版本卡或「更新日志」以卡片翻面动画切换到完整更新日志页，状态覆盖检查中 / 发现新版本 / 下载进度 / 更新已下载 / 已是最新 / 检查失败。
 - **下载与安装**：使用 OkHttp 下载到 `cacheDir/updates/`，下载完成先校验 APK 包名与当前应用一致，再经 `FileProvider` 交给系统安装器；首次需在系统设置中允许「安装未知应用」，返回后继续安装。更新只在 Release 包启用，Debug 包与 Release 包 applicationId 不同，不能互相覆盖安装。
 - **发布约定**：Release tag 使用 `vX.Y.Z`，APK 作为附件上传；新版本 APK 需沿用同一 release 签名证书，并递增 `versionCode` 与 `versionName`。
 

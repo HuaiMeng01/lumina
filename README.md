@@ -300,7 +300,7 @@ object AppGraph {
 - **版本源**：`UpdateManager` 请求 Gitee Releases API `GET /api/v5/repos/huaimenga/lumina/releases?per_page=20`，跳过预发布版本，按版本号倒序保存正式版列表；检查更新时选出最新正式版，并读取 `.apk` 附件的 `browser_download_url`、`created_at` 与 `body` 更新说明。
 - **触发方式**：`MainActivity.onCreate` 调用 `autoCheck()` 静默检查一次，仅发现新版本时弹出更新弹窗；「设置 › 更新」进入独立更新页，展示版本概览卡、历史版本列表与底部玻璃「检查更新」按钮：顶部版本卡展示已是最新或待更新版本，点击后以竖向卡片翻面动画查看该版本日志；下方列出其他历史版本，点击历史版本卡进入全部更新日志并定位到对应版本。状态覆盖检查中 / 发现新版本 / 下载进度 / 更新已下载 / 已是最新 / 检查失败。
 - **下载与安装**：使用 OkHttp 下载到 `cacheDir/updates/`，下载完成先校验 APK 包名与当前应用一致，再经 `FileProvider` 交给系统安装器；首次需在系统设置中允许「安装未知应用」，返回后继续安装。更新只在 Release 包启用，Debug 包与 Release 包 applicationId 不同，不能互相覆盖安装。
-- **发布约定**：Release tag 使用 `vX.Y.Z`；只修复一部分小问题的补丁版在版本号后追加 `-NNb`（如 `v1.1.4-01b`）。已发布的旧版只比较数字段，因此后续补丁版的基础版本号必须高于旧版（例如旧版为 `1.1.3` 时发布 `1.1.4-01b`，不能继续用 `1.1.3-01b`，否则旧版会把两者视为同一版本而检测不到更新）。APK 作为附件上传；新版本 APK 需沿用同一 release 签名证书，并递增 `versionCode` 与 `versionName`。
+- **发布约定**：Release tag 使用 `vX.Y.Z`；只修复一部分小问题的补丁版在版本号后追加 `-NNb`（如 `v1.1.4-01b`）。更新检查从 `v1.1.4` 起支持 `-NNb` 补丁版本比较；更早的旧版只比较数字段，因此首次让旧版识别更新必须发布纯数字版本（如 `v1.1.3` 之后发布 `v1.1.4`），用户更新到 `v1.1.4` 后即可正常接收 `v1.1.4-01b` 这类补丁版。APK 作为附件上传；新版本 APK 需沿用同一 release 签名证书，并递增 `versionCode` 与 `versionName`。
 
 ---
 

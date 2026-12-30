@@ -29,7 +29,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.clearText
@@ -121,6 +121,7 @@ import kotlin.math.roundToInt
 fun SettingsScreen(
     backdrop: LayerBackdrop,
     themeState: AppThemeState,
+    listState: LazyListState,
     onOpenPage: (SettingsPage) -> Unit,
     onSearchActiveChange: (Boolean) -> Unit = {},
 ) {
@@ -132,7 +133,6 @@ fun SettingsScreen(
     val mcpServers by AppGraph.mcpServerRepository.servers.collectAsState()
     val liveNotificationsEnabled by AppGraph.liveNotificationController.enabled.collectAsState()
     val proactiveSettings by AppGraph.proactiveRepository.settings.collectAsState()
-    val listState = rememberLazyListState()
     val searchState = rememberTextFieldState()
     val query = searchState.text.toString()
     val results = SettingsCatalog.search(query, context)

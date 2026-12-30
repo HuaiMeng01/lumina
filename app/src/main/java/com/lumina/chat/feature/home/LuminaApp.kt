@@ -23,6 +23,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -156,6 +158,8 @@ fun LuminaApp(
         val settingsBackdrop = rememberLayerBackdrop()
         val settingsSubBackdrop = rememberLayerBackdrop()
         val chatBackdrop = rememberLayerBackdrop()
+        // 设置首页的滚动位置提升到这一层：进入二级页时首页会离开组合树，状态仍保留，返回后停回原位置
+        val settingsListState = rememberLazyListState()
 
         var selectedTab by rememberSaveable { mutableIntStateOf(AppTab.Messages.ordinal) }
         var openSessionId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -296,6 +300,7 @@ fun LuminaApp(
                 settingsSubBackdrop = settingsSubBackdrop,
                 chatBackdrop = chatBackdrop,
                 themeState = themeState,
+                settingsListState = settingsListState,
                 onOpenSession = { openSessionId = it },
                 onOpenSettingsPage = { settingsPageName = it.name },
                 onBackFromSubpage = closeSettingsSubpage,
@@ -557,6 +562,7 @@ private fun DestinationContent(
     settingsSubBackdrop: LayerBackdrop,
     chatBackdrop: LayerBackdrop,
     themeState: AppThemeState,
+    settingsListState: LazyListState,
     onOpenSession: (String) -> Unit,
     onOpenSettingsPage: (SettingsPage) -> Unit,
     onBackFromSubpage: () -> Unit,
@@ -634,6 +640,7 @@ private fun DestinationContent(
             else -> SettingsScreen(
                 backdrop = settingsBackdrop,
                 themeState = themeState,
+                listState = settingsListState,
                 onOpenPage = onOpenSettingsPage,
                 onSearchActiveChange = onSearchActiveChange,
             )

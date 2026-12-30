@@ -10,11 +10,15 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -31,6 +35,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.lumina.chat.core.designsystem.component.GlassPage
 import com.lumina.chat.core.designsystem.component.LuminaCard
+import com.lumina.chat.core.designsystem.component.LuminaGlassFloatingButton
 import com.lumina.chat.core.designsystem.component.LuminaListRow
 import com.lumina.chat.core.designsystem.component.LuminaSwitchRow
 import com.lumina.chat.core.designsystem.token.LuminaTokens
@@ -39,7 +44,7 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 
 /**
- * 实况通知（二级页）：AI 回复实况开关、通知权限、Android 16 实况通知权限与演示测试。
+ * 实况通知（二级页）：AI 回复实况开关、通知权限、Android 16 实况通知权限与底部悬浮演示测试。
  *
  * - Android 16（API 36）及以上：使用原生 Live Updates（`POST_PROMOTED_NOTIFICATIONS` +
  *   `ProgressStyle` + `setShortCriticalText` + `setRequestPromotedOngoing`）；
@@ -61,7 +66,6 @@ fun LiveNotificationScreen(
     val enabledItem = SettingsCatalog.item(SettingsCatalog.ID_LIVE_ENABLED)
     val permissionItem = SettingsCatalog.item(SettingsCatalog.ID_LIVE_PERMISSION)
     val promotionItem = SettingsCatalog.item(SettingsCatalog.ID_LIVE_PROMOTION)
-    val testItem = SettingsCatalog.item(SettingsCatalog.ID_LIVE_TEST)
 
     var runtimePermissionGranted by remember { mutableStateOf(controller.hasNotificationPermission()) }
     var appNotificationsEnabled by remember { mutableStateOf(controller.areAppNotificationsEnabled()) }
@@ -160,7 +164,7 @@ fun LiveNotificationScreen(
         promotionAllowed -> tr("点击可调整")
         else -> tr("点击前往设置")
     }
-    val testValue = if (demoActive) tr("结束测试") else tr("开始测试")
+    val testButtonText = if (demoActive) tr("结束测试") else tr("开始测试")
 
     GlassPage(
         title = SettingsPage.LiveNotification.title,
@@ -171,6 +175,19 @@ fun LiveNotificationScreen(
         expandable = false,
         reserveBottomNav = false,
         onBack = onBack,
+        bottomBar = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.navigationBars),
+            ) {
+                LuminaGlassFloatingButton(
+                    text = testButtonText,
+                    onClick = onTestClick,
+                    backdrop = backdrop,
+                )
+            }
+        },
     ) { padding ->
         LazyColumn(
             state = listState,
@@ -181,7 +198,8 @@ fun LiveNotificationScreen(
                 start = LuminaTokens.Spacing.page,
                 end = LuminaTokens.Spacing.page,
                 top = padding.calculateTopPadding(),
-                bottom = padding.calculateBottomPadding() + LuminaTokens.Spacing.lg,
+                bottom = padding.calculateBottomPadding() +
+                    LuminaTokens.Size.InputBar + LuminaTokens.Spacing.xxl,
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -215,21 +233,6 @@ fun LiveNotificationScreen(
                         value = promotionValue,
                         showChevron = promotionSupported,
                         onClick = onPromotionClick,
-                    )
-                }
-            }
-
-            item(key = SettingsCatalog.ID_LIVE_TEST) {
-                LuminaCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    insideMargin = PaddingValues(horizontal = LuminaTokens.Spacing.card, vertical = 6.dp),
-                ) {
-                    LuminaListRow(
-                        title = testItem.title,
-                        subtitle = testItem.summary,
-                        value = testValue,
-                        showChevron = true,
-                        onClick = onTestClick,
                     )
                 }
             }

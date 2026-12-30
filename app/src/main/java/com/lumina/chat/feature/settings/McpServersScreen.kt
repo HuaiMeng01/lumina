@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lumina.chat.core.designsystem.component.GlassPage
@@ -49,6 +50,7 @@ import com.lumina.chat.core.designsystem.component.LuminaCard
 import com.lumina.chat.core.designsystem.component.LuminaConfirmDialog
 import com.lumina.chat.core.designsystem.component.LuminaGlassFab
 import com.lumina.chat.core.designsystem.component.LuminaGlassFloatingActionBar
+import com.lumina.chat.core.designsystem.component.LuminaGlassFloatingButton
 import com.lumina.chat.core.designsystem.component.LuminaIconTile
 import com.lumina.chat.core.designsystem.component.LuminaListRow
 import com.lumina.chat.core.designsystem.component.LuminaSwitchRow
@@ -63,8 +65,7 @@ import com.lumina.chat.data.mcp.validateMcpEndpoint
 import com.lumina.chat.data.mcp.validateMcpUrl
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Switch
@@ -144,7 +145,6 @@ private fun McpServersListScreen(
     val manager = AppGraph.mcpClientManager
     val listState = rememberLazyListState()
     val scrollBehavior = MiuixScrollBehavior()
-    val haptics = LocalLuminaHaptics.current
 
     // 首次进入列表时自动连接已启用但尚未连接（Disconnected）的服务器；失败状态不自动重试，避免反复请求
     LaunchedEffect(servers) {
@@ -189,14 +189,34 @@ private fun McpServersListScreen(
         ) {
             if (servers.isEmpty()) {
                 item(key = "empty") {
-                    LuminaCard(
-                        modifier = Modifier.fillMaxWidth(),
-                        insideMargin = PaddingValues(LuminaTokens.Spacing.xl),
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .fillParentMaxHeight(0.72f),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(64.dp)
+                                    .clip(CircleShape)
+                                    .background(MiuixTheme.colorScheme.surfaceContainer),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = MiuixIcons.Link,
+                                    contentDescription = null,
+                                    tint = MiuixTheme.colorScheme.primary,
+                                    modifier = Modifier.size(28.dp),
+                                )
+                            }
+                            Spacer(Modifier.height(LuminaTokens.Spacing.lg))
                             Text(
                                 text = tr("还没有 MCP 服务器"),
-                                style = MiuixTheme.textStyles.title3,
+                                style = MiuixTheme.textStyles.title4,
                                 color = MiuixTheme.colorScheme.onSurface,
                             )
                             Spacer(Modifier.height(LuminaTokens.Spacing.sm))
@@ -204,17 +224,15 @@ private fun McpServersListScreen(
                                 text = tr("添加服务器后，即可在对话中调用它的工具。"),
                                 style = MiuixTheme.textStyles.body2,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                textAlign = TextAlign.Center,
                             )
-                            Spacer(Modifier.height(LuminaTokens.Spacing.lg))
-                            Button(
-                                onClick = {
-                                    haptics.click()
-                                    onCreate()
-                                },
-                                colors = ButtonDefaults.buttonColorsPrimary(),
-                            ) {
-                                Text(text = tr("新建服务器"), style = MiuixTheme.textStyles.button)
-                            }
+                            Spacer(Modifier.height(LuminaTokens.Spacing.sm))
+                            Text(
+                                text = tr("支持局域网与远程地址；手机上的 127.0.0.1 指向手机自身。"),
+                                style = MiuixTheme.textStyles.footnote2,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                textAlign = TextAlign.Center,
+                            )
                         }
                     }
                 }
@@ -345,15 +363,17 @@ private fun McpServersListScreen(
                 }
             }
 
-            item(key = "note") {
-                Text(
-                    text = tr("支持局域网与远程地址；手机上的 127.0.0.1 指向手机自身。"),
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 6.dp, vertical = LuminaTokens.Spacing.xs),
-                )
+            if (servers.isNotEmpty()) {
+                item(key = "note") {
+                    Text(
+                        text = tr("支持局域网与远程地址；手机上的 127.0.0.1 指向手机自身。"),
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 6.dp, vertical = LuminaTokens.Spacing.xs),
+                    )
+                }
             }
         }
     }
@@ -481,15 +501,28 @@ private fun McpServerEditorScreen(
         reserveBottomNav = false,
         onBack = onBack,
         bottomBar = {
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)),
+                    .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                LuminaGlassFloatingButton(
+                    text = if (testing) tr("检测中…") else tr("连接诊断"),
+                    onClick = { runDiagnosis() },
+                    backdrop = backdrop,
+                    modifier = Modifier.weight(1f),
+                    enabled = !testing,
+                    outSidePadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                )
                 LuminaGlassFloatingActionBar(
                     text = tr("保存并连接"),
                     onClick = submit,
                     backdrop = backdrop,
+                    modifier = Modifier.weight(1f),
+                    outSidePadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
         },
@@ -505,7 +538,7 @@ private fun McpServerEditorScreen(
                 end = LuminaTokens.Spacing.page,
                 top = padding.calculateTopPadding(),
                 bottom = padding.calculateBottomPadding() +
-                    LuminaTokens.Size.InputBar + LuminaTokens.Spacing.lg,
+                    LuminaTokens.Size.InputBar + LuminaTokens.Spacing.xxl,
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -614,21 +647,6 @@ private fun McpServerEditorScreen(
                             onCheckedChange = { enabled = it },
                         )
                         Spacer(Modifier.height(LuminaTokens.Spacing.xs))
-                        val diagnosisValue = when {
-                            testing -> tr("检测中…")
-                            diagnosisError != null -> tr("配置有误")
-                            diagnosis is McpConnectionState.Connected -> tr("连接成功")
-                            diagnosis is McpConnectionState.Failed -> tr("连接失败")
-                            else -> tr("未检测")
-                        }
-                        LuminaListRow(
-                            title = tr("连接诊断"),
-                            subtitle = tr("仅测试，不保存配置"),
-                            value = diagnosisValue,
-                            onClick = {
-                                if (!testing) runDiagnosis()
-                            },
-                        )
                         val detailLine: String? = when {
                             testing -> tr("正在连接…")
                             diagnosisError != null -> diagnosisError

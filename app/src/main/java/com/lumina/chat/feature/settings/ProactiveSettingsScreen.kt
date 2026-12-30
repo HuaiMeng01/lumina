@@ -14,13 +14,17 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -41,6 +45,7 @@ import com.lumina.chat.core.designsystem.component.GlassPage
 import com.lumina.chat.core.designsystem.component.LuminaCard
 import com.lumina.chat.core.designsystem.component.LuminaDropdownOption
 import com.lumina.chat.core.designsystem.component.LuminaDropdownPopup
+import com.lumina.chat.core.designsystem.component.LuminaGlassFloatingButton
 import com.lumina.chat.core.designsystem.component.LuminaInfoDialog
 import com.lumina.chat.core.designsystem.component.LuminaListRow
 import com.lumina.chat.core.designsystem.component.LuminaOptionDialog
@@ -68,7 +73,7 @@ import java.util.Locale
 
 /**
  * 主动消息设置页：总开关、发送会话、频率、免打扰、系统通知与权限、
- * 后台运行提示、立即试一次及最近发送记录。
+ * 后台运行提示、底部悬浮立即试一次及最近发送记录。
  */
 @Composable
 fun ProactiveSettingsScreen(
@@ -96,7 +101,6 @@ fun ProactiveSettingsScreen(
     var ignoringBatteryOptimizations by remember { mutableStateOf(isIgnoringBatteryOptimizations(context)) }
     var permissionRequested by remember { mutableStateOf(false) }
     var showQuietDialog by remember { mutableStateOf(false) }
-    var lastRunMessage by remember { mutableStateOf<String?>(null) }
     var showTestResultDialog by remember { mutableStateOf(false) }
     var testResultMessage by remember { mutableStateOf("") }
 
@@ -166,7 +170,6 @@ fun ProactiveSettingsScreen(
         } else {
             scheduler.cancel()
         }
-        lastRunMessage = null
     }
 
     val onNotifyToggle: (Boolean) -> Unit = { checked ->
@@ -186,6 +189,28 @@ fun ProactiveSettingsScreen(
         expandable = false,
         reserveBottomNav = false,
         onBack = onBack,
+        bottomBar = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.navigationBars),
+            ) {
+                LuminaGlassFloatingButton(
+                    text = if (running) tr("执行中…") else testItem.title,
+                    onClick = {
+                        scope.launch {
+                            val result = runner.runManual()
+                            val message = result.message.ifBlank { trAnywhere("没有可发送的消息") }
+                            testResultMessage = message
+                            showTestResultDialog = true
+                            refreshStates()
+                        }
+                    },
+                    backdrop = backdrop,
+                    enabled = !running,
+                )
+            }
+        },
         overlay = {
             LuminaDropdownPopup(
                 state = frequencyDropdown,
@@ -211,7 +236,8 @@ fun ProactiveSettingsScreen(
                 start = LuminaTokens.Spacing.page,
                 end = LuminaTokens.Spacing.page,
                 top = padding.calculateTopPadding(),
-                bottom = padding.calculateBottomPadding() + LuminaTokens.Spacing.lg,
+                bottom = padding.calculateBottomPadding() +
+                    LuminaTokens.Size.InputBar + LuminaTokens.Spacing.xxl,
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -275,7 +301,6 @@ fun ProactiveSettingsScreen(
                                 onCheckedChange = { value ->
                                     repository.setEnabledSession(session.id, value)
                                     scheduler.resetSchedule()
-                                    lastRunMessage = null
                                 },
                             )
                             if (index < sessions.lastIndex) {
@@ -330,39 +355,6 @@ fun ProactiveSettingsScreen(
                                 context.openNotificationSettings()
                             } else {
                                 requestNotificationPermission()
-                            }
-                        },
-                    )
-                }
-            }
-
-            item(key = "proactive_test") {
-                LuminaCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    insideMargin = PaddingValues(horizontal = LuminaTokens.Spacing.card, vertical = 6.dp),
-                ) {
-                    LuminaListRow(
-                        title = testItem.title,
-                        subtitle = when {
-                            running -> tr("正在生成…")
-                            lastRunMessage != null -> lastRunMessage
-                            else -> testItem.summary
-                        },
-                        value = if (running) tr("执行中") else tr("运行"),
-                        showChevron = !running,
-                        onClick = if (running) {
-                            null
-                        } else {
-                            {
-                                lastRunMessage = null
-                                scope.launch {
-                                    val result = runner.runManual()
-                                    val message = result.message.ifBlank { trAnywhere("没有可发送的消息") }
-                                    lastRunMessage = message
-                                    testResultMessage = message
-                                    showTestResultDialog = true
-                                    refreshStates()
-                                }
                             }
                         },
                     )

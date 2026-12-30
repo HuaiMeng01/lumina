@@ -131,10 +131,10 @@ app/src/main/java/com/lumina/chat/
         ├── SettingsScreen.kt           # 设置首页：搜索 + 资料卡 + 分组入口
         ├── ProfileScreen.kt            # 我的信息（头像 / 昵称 / 邮箱 / 性别 / 国家）
         ├── PersonalizationScreen.kt    # 应用个性化（外观 / 材质与色彩 / 交互：自动深色、预测性返回、触感反馈）
-        ├── ModelServiceScreen.kt       # 模型服务（服务商 / API / 主模型 / 视图模型 / 测试连接）
+        ├── ModelServiceScreen.kt       # 模型服务（服务商 / API / 主模型 / 视图模型 + 底部悬浮测试连接）
         ├── McpServersScreen.kt         # MCP 服务：服务器列表 + 新建/编辑（地址、鉴权、启用、连接诊断）
         ├── ChatSettingsScreen.kt       # 对话设置（分段回复 / 时间感知 / 消息存储）
-        ├── LiveNotificationScreen.kt   # 实况通知（开关 / 通知权限 / 实况权限 / 演示测试）
+        ├── LiveNotificationScreen.kt   # 实况通知（开关 / 权限 / 底部悬浮演示测试）
         ├── ProactiveSettingsScreen.kt  # 主动消息（总开关 / 会话选择 / 频率 / 免打扰 / 通知 / 测试 / 记录）
         ├── RolePromptScreen.kt         # 角色提示词：列表 + 编辑器（名称 / 提示词 / 用户认知）
         ├── LegalDocumentScreen.kt      # 法律文档阅读页（GlassPage 大标题折叠 + 共享文章布局）
@@ -284,14 +284,14 @@ object AppGraph {
 
 - **传输与协议**：安卓无法直接拉起 `stdio` 子进程，第一版只实现 **Streamable HTTP**（MCP `2025-03-26`）：向用户填写的地址（IP/域名 + 端口 + 路径，通常 `/mcp`）`POST` JSON-RPC 2.0，`Accept: application/json, text/event-stream`，兼容普通 JSON 与 SSE（`data:` JSON 事件）响应；握手顺序 `initialize` → `notifications/initialized` → `tools/list`（`nextCursor` 翻页），保存响应头 `Mcp-Session-Id` 并在后续请求携带 `Mcp-Session-Id` / `MCP-Protocol-Version`；工具调用为 `tools/call`，会话失效（404）自动重新 `initialize` 重试一次。
 - **鉴权与网络**：编辑页单行鉴权输入框（冒号前为请求头名，例如 `Authorization: Bearer xxx`，留空无鉴权），整行用 `SecretCipher` 加密后存入 `filesDir/lumina_mcp_servers.json`；`AndroidManifest` 保留 `usesCleartextTraffic="true"` 仅用于支持局域网 `http://192.168.x.x:端口/mcp` 的 MCP 服务；AI 模型地址校验强制 `https://`（仅 `localhost` / `127.0.0.1` 允许 `http://`），避免 API Key 通过明文网络发送；不信任自签名 HTTPS 证书。手机上的 `127.0.0.1` 指手机自身。
-- **设置页**：`Settings → MCP 服务`（总目录注册 `mcp.entry`，搜索关键词覆盖 MCP / 服务器 / 工具 / 局域网等）→ 服务器列表（名称、地址、状态/工具数、启用开关，进入时自动连接启用但未连接的服务器；失败显示中文原因）→ 新建/编辑页（名称、地址、鉴权、启用开关、「连接诊断」实时测试当前输入并显示协议 / 延迟 / 工具列表；底部悬浮玻璃主操作条 `LuminaGlassFloatingActionBar`「保存并连接」固定避让导航栏与输入法，基于 Miuix `GlassFloatingToolbar` + `Button`，高级材质关闭时退回主色纯色胶囊，保存后由 `McpClientManager` 独立作用域连接，删除需确认）。状态文案包括地址格式、权限 401/403、路径 404、非 MCP 响应、超时与局域网不可达等。
+- **设置页**：`Settings → MCP 服务`（总目录注册 `mcp.entry`，搜索关键词覆盖 MCP / 服务器 / 工具 / 局域网等）→ 服务器列表（名称、地址、状态/工具数、启用开关，进入时自动连接启用但未连接的服务器；失败显示中文原因）→ 新建/编辑页（名称、地址、鉴权、启用开关；底部并排悬浮「连接诊断」与主操作条「保存并连接」，连接诊断实时测试当前输入并显示协议 / 延迟 / 工具列表）。状态文案包括地址格式、权限 401/403、路径 404、非 MCP 响应、超时与局域网不可达等。
 - **对话链路**：发送前 `McpClientManager.availableTools()` 取已启用服务器工具（连接缓存 5 分钟，多服务器并行；失败只记录状态、不阻塞聊天）；`McpToolCodec` 生成 `[a-zA-Z0-9_-]` 且不超过 64 字符的暴露名（`mcp_<serverId>_<tool>_<短哈希>`）并转成 OpenAI `tools`（function.name / description / parameters=inputSchema，移除 `$schema/$id/title` 等元数据以兼容严格网关）；系统提示词同时注入「可用的 MCP 工具」清单与调用要求，明确告诉模型可以把它们当工具使用；请求显式带 `tool_choice=auto`；`AiService` 流式解析 `delta.tool_calls`（按 `index` 累加 `id/name/arguments`）并通过 `AiStreamEvent.ToolCalls` 返回；`ChatEngine` 执行对应 MCP `tools/call`，把 assistant `tool_calls` 与 role=tool 的结果实时回传模型继续作答（工具调用 id 跨轮去重，assistant 空内容发送空字符串兼容 DeepSeek 等网关）；参数非 JSON、工具 `isError`、服务器超时/断连均转为错误文本回传模型继续作答；单个工具结果回传截断 8000 字符、落盘展示截断 4000 字符；最多连续 **5 轮**工具调用，超过则以不可重试错误结束并保留已有内容。仅最终自然语言回复进入现有分段/流式气泡/自动重试流程，停止生成会取消模型请求与 MCP HTTP 调用。
 - **过程展示**：工具调用记录作为 `ChatMessage.toolCalls`（`ToolCallRecord`）随 AI 消息持久化，`FileChatRepository` 写入本地 JSON，后续对话按标准 `assistant.tool_calls + role=tool` 还原历史；`ChatScreen` 在 AI 气泡内渲染可展开的工具卡片，实时显示调用中（转圈）/ 已完成（绿色对勾 + 耗时）/ 失败（红色错误），点击展开查看工具标识、格式化参数与返回结果；停止 / 失败时把仍在运行的工具标记为中断，生成完成后卡片保留在聊天记录中。
 - **测试**：`McpModelsTest` 覆盖局域网地址与鉴权校验、工具名清洗边界、SSE data 解析；`SessionMemoryEngineTest` 覆盖压缩触发阈值、最近窗口保留、按 `coveredMessageId` 增量覆盖、连续助手分段合并与失败消息跳过、字符预算截断、模型输出解析与提示词注入；`RolePromptPromptBuilderTest` 覆盖 MCP 工具提示词与会话长期记忆注入。
 
 ### 4.8 主动消息
 
-- **入口与设置**：设置首页「对话体验」组新增「主动消息」（动态值已开启 / 已关闭）→ `ProactiveSettingsScreen`：总开关（显示下次触发时间或已暂停）、会话选择（用户自行勾选需要开启的会话，显示未读红点）、发送频率（`LuminaDropdownPopup`）、免打扰时段、新消息通知开关、通知权限（区分运行时权限 / 系统总开关 / 渠道禁用，运行时权限已授予后直接跳系统设置）、省电策略、立即试一次、发送记录与清空记录；所有设置项均已注册进 `SettingsCatalog`，支持全局搜索。
+- **入口与设置**：设置首页「对话体验」组新增「主动消息」（动态值已开启 / 已关闭）→ `ProactiveSettingsScreen`：总开关（显示下次触发时间或已暂停）、会话选择（用户自行勾选需要开启的会话，显示未读红点）、发送频率（`LuminaDropdownPopup`）、免打扰时段、新消息通知开关、通知权限（区分运行时权限 / 系统总开关 / 渠道禁用，运行时权限已授予后直接跳系统设置）、省电策略、发送记录与清空记录，底部悬浮「立即试一次」按钮；所有设置项均已注册进 `SettingsCatalog`，支持全局搜索。
 - **调度与生成**：`ProactivePlanner` 按频率生成随机间隔；`ProactiveScheduler` 使用 WorkManager 链式单次任务，避免常驻；`ProactiveMessageWorker` 触发 `ProactiveRunner`，校验总开关、至少一个已选会话、免打扰时段与每日上限后，通过 `ChatEngine.generateProactiveReply` 注入角色、时间与会话记忆生成一条简短消息；不调用 MCP，成功后写入原会话并更新消息页未读红点；`ProactiveNotifier` 使用独立通知渠道，`ProactiveMessageRepository` 持久化设置与最近发送记录。
 - **立即试一次**：仍要求总开关开启且至少选择一个会话，跳过随机间隔、免打扰与每日上限，但仍检查模型配置、会话是否正在生成、应用前后台与通知权限；生成期间用户修改频率时，后续随机间隔采用最新设置。
 
@@ -300,7 +300,7 @@ object AppGraph {
 - **版本源**：`UpdateManager` 请求 Gitee Releases API `GET /api/v5/repos/huaimenga/lumina/releases?per_page=20`，跳过预发布版本，按版本号倒序保存正式版列表；检查更新时选出最新正式版，并读取 `.apk` 附件的 `browser_download_url`、`created_at` 与 `body` 更新说明。
 - **触发方式**：`MainActivity.onCreate` 调用 `autoCheck()` 静默检查一次，仅发现新版本时弹出更新弹窗；「设置 › 更新」进入独立更新页，展示版本概览卡、历史版本列表与底部玻璃「检查更新」按钮：顶部版本卡展示已是最新或待更新版本，点击后以竖向卡片翻面动画查看该版本日志；下方列出其他历史版本，点击历史版本卡进入全部更新日志并定位到对应版本。状态覆盖检查中 / 发现新版本 / 下载进度 / 更新已下载 / 已是最新 / 检查失败。
 - **下载与安装**：使用 OkHttp 下载到 `cacheDir/updates/`，下载完成先校验 APK 包名与当前应用一致，再经 `FileProvider` 交给系统安装器；首次需在系统设置中允许「安装未知应用」，返回后继续安装。更新只在 Release 包启用，Debug 包与 Release 包 applicationId 不同，不能互相覆盖安装。
-- **发布约定**：Release tag 使用 `vX.Y.Z`，APK 作为附件上传；新版本 APK 需沿用同一 release 签名证书，并递增 `versionCode` 与 `versionName`。
+- **发布约定**：Release tag 使用 `vX.Y.Z`；只修复一部分小问题的补丁版在版本号后追加 `-NNb`（如 `v1.1.3-01b`）。APK 作为附件上传；新版本 APK 需沿用同一 release 签名证书，并递增 `versionCode` 与 `versionName`。
 
 ---
 

@@ -1,6 +1,6 @@
 # Lumina UI 规范
 
-> 版本：v1.1.3　UI 引擎：Miuix 0.9.5-beta03（`miuix-ui` / `miuix-glass` / `miuix-icons`）
+> 版本：v1.1.3-01b　UI 引擎：Miuix 0.9.5-beta03（`miuix-ui` / `miuix-glass` / `miuix-icons`）
 > 适用代码：`app/src/main/java/com/lumina/chat/core/designsystem/` 与全部 `feature/`
 
 ---
@@ -365,10 +365,10 @@ val surfaceModifier = if (spec.advanced) {
   3. **交互**：**预测性返回** `LuminaSwitchRow`（说明「返回手势跟手预览上一页，松手完成返回；关闭后使用普通返回动画」，默认开）+ **触感反馈** `LuminaSwitchRow`（说明「点击、切换开关与滑动底栏时提供轻微振动反馈」，默认开）。
 - 所有开关与下拉选择即时写入 `ThemeState` 并持久化；高级材质关闭时所有玻璃组件 `backdrop = null`、`glassPanel` 退化为 `fallback` 纯色、`AmbientWallpaper` 只画 `surface` 纯色底。
 - 触感覆盖：`LuminaGlassIconButton` / `LuminaGlassFab` / `LuminaGlassFloatingActionBar` / `LuminaListRow` / `LuminaSwitchRow` / `LuminaThemePreviewCard` / `LuminaCard` / `LuminaDropdownPopup` / 各玻璃弹窗与选项 / Markdown 代码块复制 / 聊天长按复制 / 工具卡片展开 / 消息页更多与新建 / 设置搜索（输入、历史词、清除历史、结果跳转、关闭）/ 我的信息行 / 主动消息行与清空记录 / 实况通知行 / 开源许可链接 / 角色提示词与 MCP 按钮 / 底栏点击与横向滑动；`LuminaListRow.onClick` 内部已统一触发一次 `click()`，调用方不要重复调用。
-- `ModelServiceScreen`「模型服务」：重写为三个 `SmallTitle` 分组卡片，全部使用 `LuminaCard` + `LuminaListRow` + `LuminaSwitchRow`（Miuix `BasicComponent` + `Switch`）+ `LuminaDropdownPopup` / `LuminaEditDialog` / `LuminaInfoDialog`：
+- `ModelServiceScreen`「模型服务」：两个 `SmallTitle` 分组卡片（模型配置 / 视图模型），全部使用 `LuminaCard` + `LuminaListRow` + `LuminaSwitchRow`（Miuix `BasicComponent` + `Switch`）+ `LuminaDropdownPopup` / `LuminaEditDialog` / `LuminaInfoDialog`；页面底部 `GlassPage.bottomBar` 放置与「检查更新」同款的 `LuminaGlassFloatingButton`「测试连接」（测试中显示「测试中…」并禁用，避让导航栏）：
   - **模型配置**卡：服务商（右侧当前服务商；点击打开锚定在该行附近的 Miuix `GlassDropdownPopup` 玻璃下拉菜单，四项均带服务说明，选中项主色文字 + 对勾；切换后自动恢复该服务商独立保存的 API 地址、主模型、视图模型与密文 Key；MiMo 默认 `https://api.xiaomimimo.com/v1` + `mimo-v2.6-flash`，请求关闭 `thinking`、测试连接用 `max_completion_tokens`）、API 地址、API Key（显示「未设置」或「已加密保存 ····尾 4 位」，留空保存保持不变；Android Keystore AES-256-GCM 加密，仅密文落盘）、主模型。
   - **视图模型（识图）**卡：「沿用主模型」`LuminaSwitchRow`（开启时视图模型留空并沿用主模型；关闭时若为空自动填入服务商默认视图模型：硅基流动 `Qwen/Qwen2.5-VL-72B-Instruct`、MiMo `mimo-v2.6-flash`、DeepSeek / 自定义为空）。开启时视图模型行只展示「当前沿用主模型：xxx」；关闭时可点击单独编辑「视图模型」，留空不覆盖（需填非空模型名）。附说明：发送照片或上下文含图片时自动切换到视图模型。
-  - **连接**卡：测试连接（发送一次真实最小请求，非 MiMo 为 `stream=false, max_tokens=1`；MiMo 为 `max_completion_tokens=1, thinking disabled`），弹 `LuminaInfoDialog` 显示「连接成功 · 延迟 N ms · 模型回复：…」或中文错误；配置无效时提示缺哪一项，不发起网络请求。
+  - **连接测试**（底部悬浮按钮）：点击后发送一次真实最小请求，非 MiMo 为 `stream=false, max_tokens=1`；MiMo 为 `max_completion_tokens=1, thinking disabled`，弹 `LuminaInfoDialog` 显示「连接成功 · 延迟 N ms · 模型回复：…」或中文错误；配置无效时提示缺哪一项，不发起网络请求。
   - 页尾 Keystore 密文说明。
 - `ChatSettingsScreen`「对话设置」：只放聊天体验选项：
   - **分段回复**开关：`LuminaSwitchRow`（Miuix `BasicComponent` + `Switch`），说明「长回复按段落 / 句子拆成多条消息，像微信一样逐条出现；代码块不会被拆开。」
@@ -377,7 +377,7 @@ val surfaceModifier = if (spec.advanced) {
   - 页尾照片发送说明（需模型支持多模态输入）。
 - `McpServersScreen`「MCP 服务」：`GlassPage(expandable=false, reserveBottomNav=false, onBack)`，同一页面内切换列表与新建/编辑页（`BackHandler` 返回列表）。
   - **服务器列表**：顶部说明（Streamable HTTP、允许局域网明文 `http://`、`127.0.0.1` 指手机自身）；空状态卡片 +「新建服务器」主按钮；右下 `LuminaGlassFab`（`Add`）。条目卡片 `LuminaCard` 内 `LuminaListRow`（名称、地址、右侧状态「未连接 / 连接中… / N 个工具 / 连接失败」+ 箭头）+ 失败中文原因或工具名摘要（最多 4 个）+ `LuminaSwitchRow`「启用」；禁用时显示「已停用，不会出现在对话的可调用工具列表中」。进入列表时自动连接启用且未连接（Disconnected）的服务器；打开关闭开关即时保存并连接/断开。
-  - **新建 / 编辑页**：顶部标题「新建服务器 / 编辑服务器」；「服务器」卡包含名称 `TextField`（计数 /40）、服务器地址 `TextField`（如 `http://192.168.1.5:3000/mcp`）、鉴权单行 `TextField`（placeholder「Authorization: Bearer xxx」，说明冒号前为请求头名、留空无鉴权、整行加密保存）；「状态」卡包含 `LuminaSwitchRow`「启用这个服务器」与 `LuminaListRow`「连接诊断」（点击用当前未保存输入测试并展示「连接成功 · 协议 · 延迟 · 服务名/版本 + 工具列表」或红色中文失败原因，如鉴权失败 / 路径 404 / 无法连接 / 超时）；**底部悬浮主操作条** `LuminaGlassFloatingActionBar`「保存并连接」放在 `GlassPage.bottomBar` 插槽（不随内容滚动，`windowInsetsPadding(navigationBars ∪ ime)` 避让导航栏与输入法，列表底部预留 `InputBar + lg` 避免最后一项被遮挡；Miuix `GlassFloatingToolbar` 主色玻璃胶囊 + 透明 Miuix `Button`，主色层比 FAB 更实以保文字对比度，高级材质关闭时退回主色纯色胶囊；保存后由 `McpClientManager.connectAsync` 在独立作用域握手并返回列表）；编辑态 `TextButton`「删除这个服务器」→ `LuminaConfirmDialog(destructive=true)`；页尾说明第一版协议边界。
+  - **新建 / 编辑页**：顶部标题「新建服务器 / 编辑服务器」；「服务器」卡包含名称 `TextField`（计数 /40）、服务器地址 `TextField`（如 `http://192.168.1.5:3000/mcp`）、鉴权单行 `TextField`（placeholder「Authorization: Bearer xxx」，说明冒号前为请求头名、留空无鉴权、整行加密保存）；「状态」卡包含 `LuminaSwitchRow`「启用这个服务器」与 `LuminaListRow`「连接诊断」（点击用当前未保存输入测试并展示「连接成功 · 协议 · 延迟 · 服务名/版本 + 工具列表」或红色中文失败原因，如鉴权失败 / 路径 404 / 无法连接 / 超时）；**底部悬浮操作区**放在 `GlassPage.bottomBar` 插槽（不随内容滚动，`windowInsetsPadding(navigationBars ∪ ime)` 避让导航栏与输入法，列表底部预留 `InputBar + xxl` 避免最后一项被遮挡）：左侧同款 `LuminaGlassFloatingButton`「连接诊断 / 检测中…」（禁用态防重复点击），右侧主色玻璃 `LuminaGlassFloatingActionBar`「保存并连接」，两者并排且均为 Miuix `GlassFloatingToolbar` 胶囊（高级材质关闭时退回纯色胶囊；保存后由 `McpClientManager.connectAsync` 在独立作用域握手并返回列表）；编辑态 `TextButton`「删除这个服务器」→ `LuminaConfirmDialog(destructive=true)`；页尾说明第一版协议边界。
   - 所有 MCP 文案、图标、卡片均为 Miuix 原生组件与 `MiuixIcons.Link`，不新增玻璃组件或裸色值。
 - `AppDetailScreen`：动态极光关于页：`LuminaHeroDetailPage` + 顶部固定绘制应用图标 + 渐变字「Lumina」与版本号（列表首项使用 200dp 等高占位），随滚动按「版本号 0~40dp → Lumina 28~88dp → 应用图标 68~132dp」依次缩小并淡出（smoothstep，缩放 1→0.78/0.76/0.74，层级高于滚动卡片避免被裁切）；全屏极光在粉紫 ↔ 蓝紫之间以 6s 半周期较快变色、色团 12s 漂移，随滚动淡出为页面底色（底部为纯白 / 深灰底，底部预留 160dp 让 hero 完全滑出顶栏）；顶栏使用 Miuix 原生 `GlassTopAppBar`（`progressiveBlur`，顶部即显示圆形玻璃返回键，居中「应用详情」标题随滚动淡入，配合渐进模糊带；材质与描边按全局 `LuminaGlassSpec` 切换）。下方两张 `LuminaCard(containerAlpha = FrostedCard)` 半透明卡片：第一张为「项目仓库（点击弹出 `LuminaRepoSheet` 底部玻璃弹层：GitHub / Gitee + 完成）/ 用户协议（`TermsOfServiceScreen`）/ 隐私政策（红字「已同意」，进入 `PrivacyPolicyScreen`）/ 开源协议（`Apache-2.0`，进入 `OpenSourceAgreementScreen`）/ 开源许可（`第三方组件`，进入 `OpenSourceLicensesScreen`）/ UI 引擎 / 最低系统」，第二张为可折叠「特别致谢」（Miuix / Jetpack Compose / OkHttp / Kotlin / WorkManager，默认展开，蓝字署名 + 右对齐作者）。
   - **法律文档通用文章布局**：`core/legal/LegalDocuments.kt` 定义块式 `LegalArticle(title, subtitle, metaLines, sections)`（`Paragraph / Callout / Subheading / Bullets`），`core/designsystem/component/LuminaLegalArticle.kt` 统一渲染：大标题 `title1` + 副标题 `title3` + 元信息灰字，逐节放入白色圆角 `LuminaCard`，正文为 `onSurfaceVariantSummary`，Callout 用主色 10% 浅底圆角框，Bullets 用主色圆点。`LegalDocumentScreen` 用 `GlassPage(expandable = true, reserveBottomNav = false)` 让大标题随滚动收起为居中玻璃顶栏标题；隐私政策、用户协议与开源协议均复用该文章布局。
@@ -387,14 +387,14 @@ val surfaceModifier = if (spec.advanced) {
 - `LiveNotificationScreen`「实况通知」：`GlassPage(expandable=false, reserveBottomNav=false, onBack)` + `LazyColumn`，沿用 `LuminaCard` + `LuminaListRow`，自上而下：
   1. **AI 回复实况通知**卡：`LuminaSwitchRow`（标题 + 两行说明「生成回复时在状态栏、锁屏与通知抽屉显示实时进度」+ Miuix `Switch`，即时写入 `LiveNotificationController.setEnabled`）。
   2. **权限**卡：通知权限行（右侧状态「已授权 / 未授权 / 总开关已关 / 渠道已关闭」，副标题保持单行不截断：已授权「点击前往系统通知设置」、未授权「点击授权」、总开关关闭「点击前往系统设置」、渠道关闭「点击前往设置」；点击已授权直接跳系统通知设置，未授权才走 `RequestPermission(POST_NOTIFICATIONS)`，权限申请后自动刷新）、实况通知权限行（右侧状态「需 Android 16 / 待开启通知 / 已允许 / 未允许」；Android 16+ 已允许可跳 `ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS`，旧版本无箭头不可点，副标题「Android X 使用标准进度通知」）。
-  3. **测试实况通知**卡：右侧「开始测试 / 结束测试」，副标题「发送约 12 秒的演示实况通知」；未授权时先申请权限，授权成功后自动开始演示。
+  3. 页面底部 `GlassPage.bottomBar` 放置与「检查更新」「测试连接」同款的 `LuminaGlassFloatingButton`「开始测试 / 结束测试」（避让导航栏；未授权时先申请权限，授权成功后自动开始演示）。
   4. 页脚说明实况通知行为与 Android 16 置顶卡片 / 旧版本回退文案。
   - 权限状态在 `LifecycleEventEffect(ON_RESUME)` 刷新；系统设置跳转依次尝试目标 action → `ACTION_APP_NOTIFICATION_SETTINGS` → `ACTION_APPLICATION_DETAILS_SETTINGS` 容错。页面不直接使用任何玻璃组件或裸色值。
   - 通知样式（`LiveNotificationController`）：Android 16+ `ProgressStyle` + `setRequestPromotedOngoing(true)` 请求 Live Updates 置顶实况卡片；Android 13–15 回退标准不确定进度通知。`ProgressStyle` 通知在通知抽屉默认折叠为「标题 · 副标题 + 进度条」，展开显示正文摘要与「停止 / 结束测试」action；后台完成时收敛为普通 autoCancel 通知。
 
 **8.4.3 主动消息 `ProactiveSettingsScreen.kt`**
 - 入口：设置首页「对话体验」组 `ID_PROACTIVE`，动态值显示「已开启 / 已关闭」，搜索关键词覆盖 主动消息 / 随机 / 定时 / 通知 / proactive 等。
-- `GlassPage(expandable=false, reserveBottomNav=false, onBack)` + `LazyColumn`：总开关（显示下次触发时间或已暂停）、会话选择（用户自行勾选需要开启的会话，会话卡显示未读红点）、发送频率下拉（`LuminaDropdownPopup`）、免打扰时段下拉、新消息通知开关、通知权限（区分运行时权限 / 系统总开关 / 渠道禁用，运行时权限已授予时直接跳系统设置）、省电策略、立即试一次、发送记录与清空记录。
+- `GlassPage(expandable=false, reserveBottomNav=false, onBack)` + `LazyColumn`：总开关（显示下次触发时间或已暂停）、会话选择（用户自行勾选需要开启的会话，会话卡显示未读红点）、发送频率下拉（`LuminaDropdownPopup`）、免打扰时段下拉、新消息通知开关、通知权限（区分运行时权限 / 系统总开关 / 渠道禁用，运行时权限已授予时直接跳系统设置）、省电策略、发送记录与清空记录；页面底部 `GlassPage.bottomBar` 放置与「检查更新」同款的 `LuminaGlassFloatingButton`「立即试一次」（执行中显示「执行中…」并禁用，点击后弹出「测试结果」）。
 - 调度：WorkManager 链式单次任务按随机间隔触发，不调用 MCP；生成时注入角色、时间与会话记忆，成功后写入原会话并更新未读。手动测试跳过错峰间隔、免打扰与每日上限，但仍要求总开关开启且至少选择一个会话，并检查模型配置、会话生成状态与通知权限。
 - 文案面向用户简洁，不出现 WorkManager、MCP 等技术术语。
 

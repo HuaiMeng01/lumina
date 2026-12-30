@@ -24,8 +24,8 @@ android {
         // miuix-blur 的 AAR 声明 minSdk 33（AGSL 渐进模糊依赖 API 33 RuntimeShader）
         minSdk = 33
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.1.3"
+        versionCode = 6
+        versionName = "1.1.3-01b"
     }
 
     signingConfigs {

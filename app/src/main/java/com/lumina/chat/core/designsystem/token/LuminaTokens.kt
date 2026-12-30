@@ -31,6 +31,7 @@ object LuminaTokens {
     /** 圆角梯度：内容卡片 ≤ 玻璃圆角，保持层级 */
     object Radius {
         val chip = 12.dp
+        val segment = 16.dp
         val card = 22.dp
         val input = 28.dp
         val sheet = 28.dp
@@ -38,6 +39,12 @@ object LuminaTokens {
 
     /** 关键尺寸 */
     object Size {
+        /** 顶部滑动分段选择器总高度 */
+        val SegmentedHeight = 46.dp
+
+        /** 分段选择器外框与内容之间的内边距 */
+        val SegmentedInset = 4.dp
+
         /** 顶栏收起态占位高度（状态栏以下） */
         val TopBarCollapsed = 64.dp
 

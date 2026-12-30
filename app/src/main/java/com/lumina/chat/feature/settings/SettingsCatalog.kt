@@ -529,14 +529,15 @@ object SettingsCatalog {
 
     /**
      * 设置首页的分组顺序（HyperOS 风格：不同功能大类各自一张白卡，卡片之间留白、不显示分组标题）。
-     * 分组顺序：账号资料 → AI 服务 → 对话体验 → 外观与提醒 → 关于。
+     * 分组顺序：账号资料 → AI 服务 → 对话体验 → 外观与提醒 → 问题反馈 → 关于（更新、应用详情）。
      */
     val sections: List<SettingsSection> = listOf(
         SettingsSection(itemIds = listOf(ID_PROFILE)),
         SettingsSection(itemIds = listOf(ID_MODEL_SERVICE, ID_MCP_SERVERS)),
         SettingsSection(itemIds = listOf(ID_ROLE_PROMPTS, ID_CHAT, ID_PROACTIVE)),
         SettingsSection(itemIds = listOf(ID_PERSONALIZATION, ID_LIVE_NOTIFICATION)),
-        SettingsSection(itemIds = listOf(ID_UPDATE, ID_FEEDBACK, ID_APP_DETAIL)),
+        SettingsSection(itemIds = listOf(ID_FEEDBACK)),
+        SettingsSection(itemIds = listOf(ID_UPDATE, ID_APP_DETAIL)),
     )
 
     private val byId: Map<String, SettingItem> = items.associateBy { it.id }

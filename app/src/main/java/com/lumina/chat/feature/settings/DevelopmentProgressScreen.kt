@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lumina.chat.core.designsystem.component.GlassPage
 import com.lumina.chat.core.designsystem.component.LuminaCard
+import com.lumina.chat.core.designsystem.component.LuminaSegmentedTabs
 import com.lumina.chat.core.designsystem.feedback.LocalLuminaHaptics
 import com.lumina.chat.core.designsystem.token.LuminaTokens
 import com.lumina.chat.core.i18n.tr
@@ -47,8 +48,6 @@ import com.lumina.chat.data.feedback.ProgressCategory
 import com.lumina.chat.data.feedback.ProgressStatus
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.TabRowDefaults
-import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
@@ -114,24 +113,15 @@ fun DevelopmentProgressScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item(key = "progress_filter") {
-                val colors = MiuixTheme.colorScheme
-                TabRowWithContour(
+                LuminaSegmentedTabs(
                     tabs = ProgressFilter.entries.map { tr(it.label) },
-                    selectedTabIndex = ProgressFilter.entries.indexOf(filter),
+                    selectedIndex = ProgressFilter.entries.indexOf(filter),
                     onTabSelected = { index ->
-                        val next = ProgressFilter.entries.getOrNull(index) ?: return@TabRowWithContour
-                        if (next != filter) {
-                            haptics.click()
-                            filterName = next.name
+                        ProgressFilter.entries.getOrNull(index)?.let { next ->
+                            if (next != filter) filterName = next.name
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = TabRowDefaults.tabRowColors(
-                        backgroundColor = colors.surfaceVariant,
-                        contentColor = colors.onSurfaceVariantSummary,
-                        selectedBackgroundColor = colors.surface,
-                        selectedContentColor = colors.onSurface,
-                    ),
                 )
             }
 

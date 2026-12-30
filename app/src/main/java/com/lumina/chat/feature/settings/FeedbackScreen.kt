@@ -31,6 +31,7 @@ import com.lumina.chat.core.designsystem.component.GlassPage
 import com.lumina.chat.core.designsystem.component.LuminaCard
 import com.lumina.chat.core.designsystem.component.LuminaIconTile
 import com.lumina.chat.core.designsystem.component.LuminaListRow
+import com.lumina.chat.core.designsystem.component.LuminaSegmentedTabs
 import com.lumina.chat.core.designsystem.feedback.LocalLuminaHaptics
 import com.lumina.chat.core.designsystem.token.LuminaTokens
 import com.lumina.chat.core.i18n.tr
@@ -38,8 +39,6 @@ import java.net.URLEncoder
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.TabRowDefaults
-import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
@@ -290,24 +289,15 @@ private fun InAppFeedbackScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item(key = "composer_type") {
-                val colors = MiuixTheme.colorScheme
-                TabRowWithContour(
+                LuminaSegmentedTabs(
                     tabs = FeedbackType.entries.map { tr(it.label) },
-                    selectedTabIndex = FeedbackType.entries.indexOf(feedbackType),
+                    selectedIndex = FeedbackType.entries.indexOf(feedbackType),
                     onTabSelected = { index ->
-                        val next = FeedbackType.entries.getOrNull(index) ?: return@TabRowWithContour
-                        if (next != feedbackType) {
-                            haptics.click()
-                            feedbackTypeName = next.name
+                        FeedbackType.entries.getOrNull(index)?.let { next ->
+                            if (next != feedbackType) feedbackTypeName = next.name
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                    colors = TabRowDefaults.tabRowColors(
-                        backgroundColor = colors.surfaceVariant,
-                        contentColor = colors.onSurfaceVariantSummary,
-                        selectedBackgroundColor = colors.surface,
-                        selectedContentColor = colors.onSurface,
-                    ),
                 )
             }
             item(key = "composer_card") {

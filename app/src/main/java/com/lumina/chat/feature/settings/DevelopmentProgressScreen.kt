@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
@@ -42,16 +45,17 @@ import com.lumina.chat.data.AppGraph
 import com.lumina.chat.data.feedback.DevelopmentProgressItem
 import com.lumina.chat.data.feedback.ProgressCategory
 import com.lumina.chat.data.feedback.ProgressStatus
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
+import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
+import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Info
+import top.yukonga.miuix.kmp.icon.extended.Update
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 private enum class ProgressFilter(val label: String) {
     All("全部"),
@@ -110,30 +114,45 @@ fun DevelopmentProgressScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item(key = "progress_filter") {
-                ProgressFilterBar(
-                    selected = filter,
-                    onSelect = { next ->
-                        haptics.click()
-                        filterName = next.name
+                val colors = MiuixTheme.colorScheme
+                TabRowWithContour(
+                    tabs = ProgressFilter.entries.map { tr(it.label) },
+                    selectedTabIndex = ProgressFilter.entries.indexOf(filter),
+                    onTabSelected = { index ->
+                        val next = ProgressFilter.entries.getOrNull(index) ?: return@TabRowWithContour
+                        if (next != filter) {
+                            haptics.click()
+                            filterName = next.name
+                        }
                     },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = TabRowDefaults.tabRowColors(
+                        backgroundColor = colors.surfaceVariant,
+                        contentColor = colors.onSurfaceVariantSummary,
+                        selectedBackgroundColor = colors.surface,
+                        selectedContentColor = colors.onSurface,
+                    ),
                 )
             }
 
             when {
                 loading && items.isEmpty() -> {
                     item(key = "progress_loading") {
-                        StateCard(
+                        StatePlaceholder(
                             title = tr("正在加载开发进度…"),
                             message = null,
+                            icon = MiuixIcons.Update,
                         )
                     }
                 }
 
                 error && items.isEmpty() -> {
                     item(key = "progress_error") {
-                        StateCard(
+                        StatePlaceholder(
                             title = tr("加载失败"),
                             message = tr("无法连接 Gitee，请检查网络后重试。"),
+                            icon = MiuixIcons.Info,
+                            iconTint = MiuixTheme.colorScheme.error,
                             actionText = tr("重试"),
                             onAction = {
                                 haptics.click()
@@ -145,9 +164,10 @@ fun DevelopmentProgressScreen(
 
                 items.isEmpty() -> {
                     item(key = "progress_empty") {
-                        StateCard(
+                        StatePlaceholder(
                             title = tr("暂无开发进度"),
-                            message = tr("新功能与问题修复会在这里更新，欢迎前往 Gitee 反馈问题。"),
+                            message = tr("新功能与问题修复会在这里更新。"),
+                            icon = MiuixIcons.Update,
                             actionText = tr("刷新"),
                             onAction = {
                                 haptics.click()
@@ -195,9 +215,10 @@ fun DevelopmentProgressScreen(
 
                     if (filtered.isEmpty()) {
                         item(key = "progress_filter_empty") {
-                            StateCard(
+                            StatePlaceholder(
                                 title = tr("暂无相关内容"),
                                 message = null,
+                                icon = MiuixIcons.Info,
                             )
                         }
                     } else {
@@ -212,51 +233,6 @@ fun DevelopmentProgressScreen(
                                 modifier = Modifier.padding(horizontal = LuminaTokens.Spacing.xs),
                             )
                         }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProgressFilterBar(
-    selected: ProgressFilter,
-    onSelect: (ProgressFilter) -> Unit,
-) {
-    val haptics = LocalLuminaHaptics.current
-    val primary = MiuixTheme.colorScheme.primary
-    LuminaCard(
-        modifier = Modifier.fillMaxWidth(),
-        insideMargin = PaddingValues(LuminaTokens.Spacing.xs),
-        cornerRadius = LuminaTokens.Radius.card,
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(LuminaTokens.Spacing.xs),
-        ) {
-            ProgressFilter.entries.forEach { filter ->
-                val isSelected = filter == selected
-                Card(
-                    modifier = Modifier.weight(1f),
-                    cornerRadius = LuminaTokens.Radius.chip,
-                    insideMargin = PaddingValues(vertical = 9.dp),
-                    colors = CardDefaults.defaultColors(
-                        color = if (isSelected) primary.copy(alpha = 0.12f) else Color.Transparent,
-                    ),
-                    pressFeedbackType = PressFeedbackType.Sink,
-                    onClick = { onSelect(filter) },
-                ) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = tr(filter.label),
-                            style = MiuixTheme.textStyles.body2,
-                            color = if (isSelected) primary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            maxLines = 1,
-                        )
                     }
                 }
             }
@@ -366,47 +342,58 @@ private fun DevelopmentProgressCard(item: DevelopmentProgressItem) {
 }
 
 @Composable
-private fun StateCard(
+private fun StatePlaceholder(
     title: String,
     message: String?,
+    icon: ImageVector,
+    iconTint: Color = MiuixTheme.colorScheme.primary,
     actionText: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
-    LuminaCard(
-        modifier = Modifier.fillMaxWidth(),
-        insideMargin = PaddingValues(horizontal = LuminaTokens.Spacing.card, vertical = LuminaTokens.Spacing.xl),
+    val colors = MiuixTheme.colorScheme
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = LuminaTokens.Spacing.xxl, bottom = LuminaTokens.Spacing.lg),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
+        Box(
+            modifier = Modifier
+                .size(64.dp)
+                .clip(CircleShape)
+                .background(colors.surfaceContainer),
+            contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = title,
-                style = MiuixTheme.textStyles.title4,
-                color = MiuixTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(28.dp),
             )
-            if (!message.isNullOrBlank()) {
-                Spacer(Modifier.height(LuminaTokens.Spacing.sm))
-                Text(
-                    text = message,
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            if (actionText != null && onAction != null) {
-                Spacer(Modifier.height(LuminaTokens.Spacing.lg))
-                Button(
-                    onClick = onAction,
-                    colors = ButtonDefaults.buttonColorsPrimary(),
-                ) {
-                    Text(
-                        text = actionText,
-                        style = MiuixTheme.textStyles.button,
-                    )
-                }
-            }
+        }
+        Spacer(Modifier.height(LuminaTokens.Spacing.lg))
+        Text(
+            text = title,
+            style = MiuixTheme.textStyles.title4,
+            color = colors.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        if (!message.isNullOrBlank()) {
+            Spacer(Modifier.height(LuminaTokens.Spacing.sm))
+            Text(
+                text = message,
+                style = MiuixTheme.textStyles.body2,
+                color = colors.onSurfaceVariantSummary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = LuminaTokens.Spacing.xl),
+            )
+        }
+        if (actionText != null && onAction != null) {
+            Spacer(Modifier.height(LuminaTokens.Spacing.xs))
+            TextButton(
+                text = actionText,
+                onClick = onAction,
+            )
         }
     }
 }

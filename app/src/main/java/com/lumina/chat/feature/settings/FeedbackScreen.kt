@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.lumina.chat.BuildConfig
 import com.lumina.chat.core.designsystem.component.GlassPage
 import com.lumina.chat.core.designsystem.component.LuminaCard
+import com.lumina.chat.core.designsystem.component.LuminaIconTile
 import com.lumina.chat.core.designsystem.component.LuminaListRow
 import com.lumina.chat.core.designsystem.feedback.LocalLuminaHaptics
 import com.lumina.chat.core.designsystem.token.LuminaTokens
@@ -36,10 +38,16 @@ import java.net.URLEncoder
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.TabRowDefaults
+import top.yukonga.miuix.kmp.basic.TabRowWithContour
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.extended.Create
+import top.yukonga.miuix.kmp.icon.extended.Link
+import top.yukonga.miuix.kmp.icon.extended.Messages
+import top.yukonga.miuix.kmp.icon.extended.Update
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private const val QQ_GROUP_URL =
@@ -48,6 +56,15 @@ private const val GITHUB_ISSUES_URL = "https://github.com/HuaiMeng01/lumina/issu
 private const val GITHUB_NEW_ISSUE_URL = "https://github.com/HuaiMeng01/lumina/issues/new"
 private const val GITEE_ISSUES_URL = "https://gitee.com/huaimenga/lumina/issues"
 private const val MAX_FEEDBACK_LENGTH = 800
+
+private enum class FeedbackType(
+    val label: String,
+    val defaultIssueTitle: String,
+    val placeholder: String,
+) {
+    Bug("Bug 反馈", "Lumina Bug 反馈", "请描述遇到的问题和复现步骤"),
+    Feature("功能建议", "Lumina 功能建议", "请描述希望增加的功能"),
+}
 
 @Composable
 fun FeedbackScreen(
@@ -101,17 +118,17 @@ fun FeedbackScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            item(key = "contact_title") {
-                SmallTitle(text = tr("联系我们"))
-            }
             item(key = "contact_card") {
-                LuminaCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    insideMargin = PaddingValues(horizontal = LuminaTokens.Spacing.card, vertical = 4.dp),
-                ) {
+                FeedbackSectionCard(title = tr("联系我们")) {
                     LuminaListRow(
                         title = tr("加入交流群"),
                         subtitle = tr("加入 QQ 群与其他用户交流"),
+                        leading = {
+                            LuminaIconTile(
+                                icon = MiuixIcons.Messages,
+                                tint = LuminaTokens.Tint.Blue,
+                            )
+                        },
                         showChevron = true,
                         onClick = {
                             haptics.click()
@@ -121,17 +138,17 @@ fun FeedbackScreen(
                 }
             }
 
-            item(key = "feedback_title") {
-                SmallTitle(text = tr("反馈与建议"))
-            }
             item(key = "feedback_card") {
-                LuminaCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    insideMargin = PaddingValues(horizontal = LuminaTokens.Spacing.card, vertical = 4.dp),
-                ) {
+                FeedbackSectionCard(title = tr("反馈与建议")) {
                     LuminaListRow(
                         title = tr("前往 GitHub 反馈"),
                         subtitle = tr("在 GitHub Issues 提交反馈和建议"),
+                        leading = {
+                            LuminaIconTile(
+                                icon = MiuixIcons.Link,
+                                tint = LuminaTokens.Tint.Gray,
+                            )
+                        },
                         showChevron = true,
                         onClick = {
                             haptics.click()
@@ -142,6 +159,12 @@ fun FeedbackScreen(
                     LuminaListRow(
                         title = tr("前往 Gitee 反馈"),
                         subtitle = tr("在 Gitee Issues 提交反馈和建议"),
+                        leading = {
+                            LuminaIconTile(
+                                icon = MiuixIcons.Link,
+                                tint = LuminaTokens.Tint.Red,
+                            )
+                        },
                         showChevron = true,
                         onClick = {
                             haptics.click()
@@ -151,36 +174,40 @@ fun FeedbackScreen(
                     Spacer(Modifier.height(2.dp))
                     LuminaListRow(
                         title = tr("应用内反馈"),
-                        subtitle = tr("在应用内填写反馈内容并提交到 GitHub"),
+                        subtitle = tr("在应用内填写并提交到 GitHub"),
+                        leading = {
+                            LuminaIconTile(
+                                icon = MiuixIcons.Create,
+                                tint = LuminaTokens.Tint.Orange,
+                            )
+                        },
                         showChevron = true,
                         onClick = {
                             haptics.click()
                             showComposer = true
                         },
                     )
+                    Spacer(Modifier.height(LuminaTokens.Spacing.sm))
+                    Text(
+                        text = tr("应用内反馈会附带当前版本与设备信息，方便定位问题。"),
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(horizontal = LuminaTokens.Spacing.xs),
+                    )
                 }
             }
 
-            item(key = "feedback_note") {
-                Text(
-                    text = tr("应用内反馈会附带当前版本与设备信息，方便定位问题。"),
-                    style = MiuixTheme.textStyles.footnote2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
-            }
-
-            item(key = "progress_title") {
-                SmallTitle(text = tr("开发进度"))
-            }
             item(key = "progress_card") {
-                LuminaCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    insideMargin = PaddingValues(horizontal = LuminaTokens.Spacing.card, vertical = 4.dp),
-                ) {
+                FeedbackSectionCard(title = tr("开发进度")) {
                     LuminaListRow(
                         title = tr("查看开发进度"),
                         subtitle = tr("了解新功能与问题修复进展"),
+                        leading = {
+                            LuminaIconTile(
+                                icon = MiuixIcons.Update,
+                                tint = LuminaTokens.Tint.Green,
+                            )
+                        },
                         showChevron = true,
                         onClick = {
                             haptics.click()
@@ -190,6 +217,31 @@ fun FeedbackScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun FeedbackSectionCard(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    LuminaCard(
+        modifier = Modifier.fillMaxWidth(),
+        insideMargin = PaddingValues(
+            horizontal = LuminaTokens.Spacing.card,
+            vertical = LuminaTokens.Spacing.md,
+        ),
+    ) {
+        Text(
+            text = title,
+            style = MiuixTheme.textStyles.title4,
+            color = MiuixTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(
+                horizontal = LuminaTokens.Spacing.xs,
+                vertical = LuminaTokens.Spacing.xs,
+            ),
+        )
+        content()
     }
 }
 
@@ -205,6 +257,11 @@ private fun InAppFeedbackScreen(
     val uriHandler = LocalUriHandler.current
     val haptics = LocalLuminaHaptics.current
     var attempted by rememberSaveable { mutableStateOf(false) }
+    var feedbackTypeName by rememberSaveable { mutableStateOf(FeedbackType.Bug.name) }
+    val feedbackType = FeedbackType.entries.firstOrNull { it.name == feedbackTypeName } ?: FeedbackType.Bug
+    val feedbackTypeLabel = tr(feedbackType.label)
+    val feedbackDefaultTitle = tr(feedbackType.defaultIssueTitle)
+    val feedbackPlaceholder = tr(feedbackType.placeholder)
     val content = contentState.text.toString()
     val contentError = attempted && content.isBlank()
 
@@ -232,8 +289,26 @@ private fun InAppFeedbackScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            item(key = "composer_title") {
-                SmallTitle(text = tr("反馈内容"))
+            item(key = "composer_type") {
+                val colors = MiuixTheme.colorScheme
+                TabRowWithContour(
+                    tabs = FeedbackType.entries.map { tr(it.label) },
+                    selectedTabIndex = FeedbackType.entries.indexOf(feedbackType),
+                    onTabSelected = { index ->
+                        val next = FeedbackType.entries.getOrNull(index) ?: return@TabRowWithContour
+                        if (next != feedbackType) {
+                            haptics.click()
+                            feedbackTypeName = next.name
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = TabRowDefaults.tabRowColors(
+                        backgroundColor = colors.surfaceVariant,
+                        contentColor = colors.onSurfaceVariantSummary,
+                        selectedBackgroundColor = colors.surface,
+                        selectedContentColor = colors.onSurface,
+                    ),
+                )
             }
             item(key = "composer_card") {
                 LuminaCard(
@@ -253,7 +328,7 @@ private fun InAppFeedbackScreen(
                         TextField(
                             state = contentState,
                             modifier = Modifier.fillMaxWidth(),
-                            label = tr("描述你遇到的问题或建议"),
+                            label = feedbackPlaceholder,
                             useLabelAsPlaceholder = true,
                             textStyle = MiuixTheme.textStyles.body1,
                             lineLimits = TextFieldLineLimits.MultiLine(
@@ -292,6 +367,8 @@ private fun InAppFeedbackScreen(
                                 buildFeedbackIssueUrl(
                                     title = titleState.text.toString().trim(),
                                     content = body,
+                                    typeLabel = feedbackTypeLabel,
+                                    defaultTitle = feedbackDefaultTitle,
                                 ),
                             )
                         }
@@ -322,9 +399,17 @@ private fun openUrl(uriHandler: UriHandler, url: String) {
     runCatching { uriHandler.openUri(url) }
 }
 
-private fun buildFeedbackIssueUrl(title: String, content: String): String {
-    val issueTitle = title.ifBlank { "Lumina 应用内反馈" }
+private fun buildFeedbackIssueUrl(
+    title: String,
+    content: String,
+    typeLabel: String,
+    defaultTitle: String,
+): String {
+    val issueTitle = if (title.isBlank()) defaultTitle else "[$typeLabel] $title"
     val body = buildString {
+        append("反馈类型：")
+        append(typeLabel)
+        append("\n\n")
         append(content)
         append("\n\n---\n")
         append("App version: ${BuildConfig.VERSION_NAME}\n")

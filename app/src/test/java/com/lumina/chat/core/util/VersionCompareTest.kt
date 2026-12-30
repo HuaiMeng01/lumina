@@ -24,6 +24,8 @@ class VersionCompareTest {
     @Test
     fun comparesPatchSuffixAfterBaseVersion() {
         assertTrue(VersionCompare.isNewer("1.1.3-01b", "1.1.3"))
+        assertTrue(VersionCompare.isNewer("1.1.4-01b", "1.1.3"))
+        assertTrue(VersionCompare.isNewer("1.1.4-01b", "1.1.3-01b"))
         assertTrue(VersionCompare.isNewer("1.1.3-02b", "1.1.3-01b"))
         assertFalse(VersionCompare.isNewer("1.1.3-01b", "1.1.3-02b"))
         assertFalse(VersionCompare.isNewer("1.1.3-01b", "1.1.4"))

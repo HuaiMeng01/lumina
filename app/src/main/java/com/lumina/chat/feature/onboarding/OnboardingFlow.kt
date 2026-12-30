@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -46,6 +47,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.lumina.chat.core.designsystem.component.LuminaCard
+import com.lumina.chat.core.designsystem.component.LuminaLegalArticle
 import com.lumina.chat.core.designsystem.component.LuminaListRow
 import com.lumina.chat.core.designsystem.component.LuminaOnboardingScaffold
 import com.lumina.chat.core.designsystem.component.LuminaOnboardingWelcomeHero
@@ -546,49 +548,24 @@ private fun LegalViewerScreen(
     document: LegalDocument,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MiuixTheme.colorScheme
-    Column(
+    val listState = rememberLazyListState()
+    Box(
         modifier = modifier
+            .fillMaxSize()
             .statusBarsPadding()
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = LuminaTokens.Spacing.xl)
-            .padding(top = 76.dp, bottom = LuminaTokens.Spacing.xxl),
+            .navigationBarsPadding(),
     ) {
-        Text(
-            text = tr(document.title),
-            style = MiuixTheme.textStyles.title2,
-            color = colors.onSurface,
+        LuminaLegalArticle(
+            article = document.article,
+            listState = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = LuminaTokens.Spacing.page,
+                end = LuminaTokens.Spacing.page,
+                top = 76.dp,
+                bottom = LuminaTokens.Spacing.xxl,
+            ),
+            showHeader = true,
         )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = tr(document.updatedAt),
-            style = MiuixTheme.textStyles.footnote2,
-            color = colors.onSurfaceVariantSummary,
-        )
-        Spacer(Modifier.height(LuminaTokens.Spacing.lg))
-
-        document.sections.forEach { section ->
-            Text(
-                text = tr(section.title),
-                style = MiuixTheme.textStyles.title4,
-                color = colors.onSurface,
-                modifier = Modifier.padding(start = 4.dp, top = LuminaTokens.Spacing.xs, bottom = LuminaTokens.Spacing.sm),
-            )
-            LuminaCard(
-                modifier = Modifier.fillMaxWidth(),
-                insideMargin = PaddingValues(
-                    horizontal = LuminaTokens.Spacing.card,
-                    vertical = LuminaTokens.Spacing.md,
-                ),
-            ) {
-                Text(
-                    text = tr(section.body),
-                    style = MiuixTheme.textStyles.body2,
-                    color = colors.onSurface,
-                )
-            }
-            Spacer(Modifier.height(LuminaTokens.Spacing.md))
-        }
     }
 }

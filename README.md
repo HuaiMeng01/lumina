@@ -83,7 +83,7 @@ app/src/main/java/com/lumina/chat/
 │   │       ├── LuminaGlassSearchField.kt # 设置页固定玻璃搜索栏（GlassTextField + glassPanel）
 │   │       ├── LuminaOnboardingScaffold.kt # 首次引导骨架：极光采样层 + 玻璃返回键 / 主操作胶囊 / 圆形箭头
 │   ├── navigation/AppTab.kt            # 一级入口枚举：Messages("消息")、Settings("设置")
-│   ├── legal/LegalDocuments.kt         # 内置《Lumina 用户协议》与《Lumina 隐私政策》分节正文（引导与设置内查看共用）
+│   ├── legal/LegalDocuments.kt         # 内置《Lumina 用户协议》《Lumina 隐私政策》与 Apache-2.0 开源协议（块式正文，引导与设置内查看共用）
 │   └── util/TimeFormat.kt              # 会话时间 / 消息时间格式化
 │
 ├── data/
@@ -137,8 +137,11 @@ app/src/main/java/com/lumina/chat/
         ├── LiveNotificationScreen.kt   # 实况通知（开关 / 通知权限 / 实况权限 / 演示测试）
         ├── ProactiveSettingsScreen.kt  # 主动消息（总开关 / 会话选择 / 频率 / 免打扰 / 通知 / 测试 / 记录）
         ├── RolePromptScreen.kt         # 角色提示词：列表 + 编辑器（名称 / 提示词 / 用户认知）
-        ├── OpenSourceLicensesScreen.kt # 开源许可（应用详情子页：分组第三方组件与许可 + Apache-2.0 入口）
+        ├── LegalDocumentScreen.kt      # 法律文档阅读页（GlassPage 大标题折叠 + 共享文章布局）
+        ├── TermsOfServiceScreen.kt     # 用户协议（应用详情子页）
         ├── PrivacyPolicyScreen.kt      # 隐私政策（应用详情子页：本地存储、加密、联网与权限说明）
+        ├── OpenSourceAgreementScreen.kt # 开源协议（应用详情子页：Lumina 自身 Apache-2.0 说明 + 许可全文入口）
+        ├── OpenSourceLicensesScreen.kt # 开源许可（应用详情子页：分组第三方组件与许可徽标）
         ├── AppDetailScreen.kt          # 应用详情（动态极光随滚动过渡到页面底色 + 图标/品牌字/版本 + 半透明信息卡与特别致谢）
 ```
 
@@ -232,7 +235,7 @@ object AppGraph {
 - `UserProfileRepository` 暴露 `StateFlow<UserProfile>`，`update()` 自动 trim、空值回退默认、长度截断、性别/国家校验回退；邮箱仅接受合法格式，非法输入保留当前有效邮箱（无有效值时回退默认）；`reset()` 恢复默认。
 - 「我的信息」页按 HyperOS 版式分为**基础资料**（头像、昵称）与**详细资料**（邮箱、性别、国家或地区）两张卡片；行使用 Miuix `BasicComponent`，选项弹窗使用 Miuix `GlassDialog` + `TextField` / `RadioButton` / `BasicComponent`（封装在 `LuminaDialogs.kt`），改动即时保存。
 - 设置通用组件统一 Miuix 原生交互：可点击 `LuminaListRow` 与开关行 `LuminaSwitchRow` 基于 Miuix `BasicComponent`（整行按压反馈），各设置页开关、搜索关闭 / 清除 / 历史胶囊 / 搜索结果、搜索框清除按钮、头像预设选择均改用 Miuix `IconButton` / `TextButton` / `BasicComponent` / `Card`；emoji 头像文字改用 Miuix `Text`。聊天气泡、三点动画、Markdown 代码块、主题预览卡、极光头部与渐变品牌字等 Miuix 无对应组件的区域保留自绘。
-- 应用详情页改为动态极光关于页：顶部居中应用图标、渐变「Lumina」品牌字与版本号；全屏极光在「粉紫暖色 ↔ 蓝紫冷色」两套色板间以 6s 半周期较快渐变并让色团以 12s 半周期漂移；上滑时极光淡出为页面底色，滑到底部为纯白 / 深灰底（底部预留 160dp 让 hero 完全滑出顶栏）。顶栏完全使用 Miuix 原生 `GlassTopAppBar`（开启 `progressiveBlur`）：顶部即显示圆形玻璃返回键，滚动后居中「应用详情」标题与渐进模糊带淡入，材质与描边按全局 `LuminaGlassSpec` 透传（柔光玻璃与轻柔透砂在顶栏按钮 / 模糊带上可区分）。半透明信息卡展示项目仓库（底部玻璃选择弹层：GitHub / Gitee + 完成）、开源协议、隐私政策（红字「已同意」，进入 `PrivacyPolicyScreen` 查看本地存储 / Keystore 加密 / 联网与权限说明）、UI 引擎与最低系统；「特别致谢」卡片默认展开，支持点击收起/展开。
+- 应用详情页改为动态极光关于页：顶部居中应用图标、渐变「Lumina」品牌字与版本号；全屏极光在「粉紫暖色 ↔ 蓝紫冷色」两套色板间以 6s 半周期较快渐变并让色团以 12s 半周期漂移；上滑时极光淡出为页面底色，滑到底部为纯白 / 深灰底（底部预留 160dp 让 hero 完全滑出顶栏）。顶栏完全使用 Miuix 原生 `GlassTopAppBar`（开启 `progressiveBlur`）：顶部即显示圆形玻璃返回键，滚动后居中「应用详情」标题与渐进模糊带淡入，材质与描边按全局 `LuminaGlassSpec` 透传（柔光玻璃与轻柔透砂在顶栏按钮 / 模糊带上可区分）。半透明信息卡展示项目仓库（底部玻璃选择弹层：GitHub / Gitee + 完成）、用户协议、隐私政策（红字「已同意」）、开源协议（Lumina 自身 Apache-2.0 说明）、开源许可（第三方组件清单）、UI 引擎与最低系统；「特别致谢」卡片默认展开，支持点击收起/展开。法律文档统一采用文章式布局：`LuminaLegalArticle` 渲染大标题 / 副标题 / 元信息与逐节白色圆角卡片，段落用正文灰字，重点提示用主色浅底圆角框，列表用主色圆点；`GlassPage(expandable = true)` 让大标题随滚动收起为玻璃顶栏。
 - **应用个性化持久化**：`AppGraph.appearanceRepository` 持有 `AppearanceSettings(themeMode, autoDarkMode, dynamicColor, advancedMaterial, materialStyle, predictiveBack, hapticFeedback)`，`LuminaApp` 用它初始化 `AppThemeState`，每个 setter 变化即经 `Repository.update()` 写入 `SharedPreferences("lumina_appearance")`。`LuminaTheme` 通过 `isSystemInDarkTheme()` + `effectiveDark()` 决定实际深浅色；设置入口在自动切换开启时显示「跟随系统」。
 - 聊天页视觉优化：顶栏副标题精简为单行（角色会话「角色 · 模型」、普通会话「模型名」，过长模型名保留尾部），时间戳改为每组消息上方居中并**按 5 分钟间隔分组显示**（`shouldShowMessageTime`：首条消息或与上一条相隔 ≥5 分钟才显示），组内分段气泡间距收紧；纯错误气泡使用浅红底 + 信息图标；输入栏发送键在可发送时为主色、生成中变为错误色停止键。
 

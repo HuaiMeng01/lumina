@@ -92,12 +92,30 @@ fun AppDetailScreen(
     onBack: () -> Unit,
 ) {
     var showLicenses by rememberSaveable { mutableStateOf(false) }
+    var showAgreement by rememberSaveable { mutableStateOf(false) }
+    var showTerms by rememberSaveable { mutableStateOf(false) }
     var showPrivacy by rememberSaveable { mutableStateOf(false) }
     if (showPrivacy) {
         BackHandler { showPrivacy = false }
         PrivacyPolicyScreen(
             backdrop = backdrop,
             onBack = { showPrivacy = false },
+        )
+        return
+    }
+    if (showTerms) {
+        BackHandler { showTerms = false }
+        TermsOfServiceScreen(
+            backdrop = backdrop,
+            onBack = { showTerms = false },
+        )
+        return
+    }
+    if (showAgreement) {
+        BackHandler { showAgreement = false }
+        OpenSourceAgreementScreen(
+            backdrop = backdrop,
+            onBack = { showAgreement = false },
         )
         return
     }
@@ -281,10 +299,9 @@ fun AppDetailScreen(
                         onClick = { showRepoSheet = true },
                     )
                     LuminaListRow(
-                        title = tr("开源协议"),
-                        value = "Apache-2.0",
+                        title = tr("用户协议"),
                         showChevron = true,
-                        onClick = { showLicenses = true },
+                        onClick = { showTerms = true },
                     )
                     LuminaListRow(
                         title = tr("隐私政策"),
@@ -292,6 +309,18 @@ fun AppDetailScreen(
                         valueColor = colors.error,
                         showChevron = true,
                         onClick = { showPrivacy = true },
+                    )
+                    LuminaListRow(
+                        title = tr("开源协议"),
+                        value = "Apache-2.0",
+                        showChevron = true,
+                        onClick = { showAgreement = true },
+                    )
+                    LuminaListRow(
+                        title = tr("开源许可"),
+                        value = tr("第三方组件"),
+                        showChevron = true,
+                        onClick = { showLicenses = true },
                     )
                     LuminaListRow(
                         title = tr("UI 引擎"),

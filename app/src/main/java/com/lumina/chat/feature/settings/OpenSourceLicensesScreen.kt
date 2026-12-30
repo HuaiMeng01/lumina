@@ -1,29 +1,37 @@
 package com.lumina.chat.feature.settings
 
-import com.lumina.chat.core.i18n.tr
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.lumina.chat.core.designsystem.component.GlassPage
+import com.lumina.chat.core.designsystem.component.LuminaCalloutBox
 import com.lumina.chat.core.designsystem.component.LuminaCard
 import com.lumina.chat.core.designsystem.component.LuminaListRow
 import com.lumina.chat.core.designsystem.feedback.LocalLuminaHaptics
 import com.lumina.chat.core.designsystem.token.LuminaTokens
+import com.lumina.chat.core.i18n.tr
+import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -95,6 +103,7 @@ fun OpenSourceLicensesScreen(
     val scrollBehavior = MiuixScrollBehavior()
     val uriHandler = LocalUriHandler.current
     val haptics = LocalLuminaHaptics.current
+    val colors = MiuixTheme.colorScheme
 
     GlassPage(
         title = tr("开源许可"),
@@ -102,7 +111,7 @@ fun OpenSourceLicensesScreen(
         backdrop = backdrop,
         scrollBehavior = scrollBehavior,
         isContentScrolled = listState.canScrollBackward,
-        expandable = false,
+        expandable = true,
         reserveBottomNav = false,
         onBack = onBack,
     ) { padding ->
@@ -114,38 +123,38 @@ fun OpenSourceLicensesScreen(
             contentPadding = PaddingValues(
                 start = LuminaTokens.Spacing.page,
                 end = LuminaTokens.Spacing.page,
-                top = padding.calculateTopPadding(),
+                top = padding.calculateTopPadding() + LuminaTokens.Spacing.sm,
                 bottom = padding.calculateBottomPadding() + LuminaTokens.Spacing.xl,
             ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item(key = "intro") {
-                Text(
-                    text = tr("Lumina 使用的第三方开源组件，版权与许可归各自作者所有。"),
-                    style = MiuixTheme.textStyles.body2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(horizontal = 6.dp),
+                LuminaCalloutBox(
+                    text = "Lumina 自身基于 Apache License 2.0 开源，详见「开源协议」。以下列出本应用使用的第三方开源组件及其许可，版权归各自作者所有。",
                 )
             }
 
             openSourceGroups.forEachIndexed { groupIndex, (title, entries) ->
-                item(key = "title_$groupIndex") {
-                    SmallTitle(text = tr(title))
-                }
-                item(key = "card_$groupIndex") {
+                item(key = "group_$groupIndex") {
                     LuminaCard(
                         modifier = Modifier.fillMaxWidth(),
-                        insideMargin = PaddingValues(horizontal = LuminaTokens.Spacing.card, vertical = 6.dp),
+                        insideMargin = PaddingValues(
+                            horizontal = LuminaTokens.Spacing.xl,
+                            vertical = LuminaTokens.Spacing.lg,
+                        ),
                     ) {
+                        Text(
+                            text = tr(title),
+                            style = MiuixTheme.textStyles.title4,
+                            color = colors.onSurface,
+                        )
+                        Spacer(Modifier.height(4.dp))
                         entries.forEachIndexed { index, entry ->
-                            LuminaListRow(
-                                title = entry.name,
-                                subtitle = tr(entry.detail),
-                                value = entry.license,
-                                showChevron = false,
-                            )
+                            LicenseEntryRow(entry)
                             if (index < entries.lastIndex) {
-                                Spacer(Modifier.height(2.dp))
+                                HorizontalDivider(
+                                    color = colors.onSurfaceVariantSummary.copy(alpha = 0.12f),
+                                )
                             }
                         }
                     }
@@ -153,26 +162,70 @@ fun OpenSourceLicensesScreen(
             }
 
             item(key = "license_link") {
-                TextButton(
-                    text = tr("查看 Apache License 2.0 许可全文"),
-                    onClick = {
-                        haptics.click()
-                        runCatching { uriHandler.openUri(APACHE_LICENSE_URL) }
-                    },
+                LuminaCard(
                     modifier = Modifier.fillMaxWidth(),
-                )
+                    insideMargin = PaddingValues(horizontal = LuminaTokens.Spacing.card, vertical = 0.dp),
+                ) {
+                    LuminaListRow(
+                        title = tr("查看 Apache License 2.0 许可全文"),
+                        subtitle = "apache.org/licenses/LICENSE-2.0",
+                        showChevron = true,
+                        onClick = {
+                            haptics.click()
+                            runCatching { uriHandler.openUri(APACHE_LICENSE_URL) }
+                        },
+                    )
+                }
             }
 
             item(key = "note") {
                 Text(
                     text = tr("Miuix 项目地址：github.com/compose-miuix-ui/miuix"),
                     style = MiuixTheme.textStyles.footnote2,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    color = colors.onSurfaceVariantSummary,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 6.dp, vertical = 4.dp),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun LicenseEntryRow(entry: OpenSourceEntry) {
+    val colors = MiuixTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = entry.name,
+                style = MiuixTheme.textStyles.title3,
+                color = colors.onSurface,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = tr(entry.detail),
+                style = MiuixTheme.textStyles.body2,
+                color = colors.onSurfaceVariantSummary,
+            )
+        }
+        Spacer(Modifier.width(LuminaTokens.Spacing.md))
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(LuminaTokens.Radius.chip))
+                .background(colors.primary.copy(alpha = 0.10f))
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+        ) {
+            Text(
+                text = entry.license,
+                style = MiuixTheme.textStyles.footnote2,
+                color = colors.primary,
+            )
         }
     }
 }

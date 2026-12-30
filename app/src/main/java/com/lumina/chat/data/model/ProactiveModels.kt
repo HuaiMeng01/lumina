@@ -16,35 +16,13 @@ enum class ProactiveFrequency(
     LOW("低频", 120, 240, 2),
     MEDIUM("适中", 60, 150, 3),
     HIGH("活跃", 30, 90, 4),
-    ;
-
-    val summaryZh: String
-        get() = when (this) {
-            LOW -> "约每 2–4 小时随机发送，每天最多 2 条"
-            MEDIUM -> "约每 1–2.5 小时随机发送，每天最多 3 条"
-            HIGH -> "约每 30–90 分钟随机发送，每天最多 4 条"
-        }
 }
-
-/** 免打扰时段预设（面向用户的常用档位，文案直接展示时间范围） */
-data class QuietPreset(
-    val label: String,
-    val enabled: Boolean,
-    val startMinute: Int,
-    val endMinute: Int,
-)
-
-val ProactiveQuietPresets: List<QuietPreset> = listOf(
-    QuietPreset("不开启", enabled = false, startMinute = 23 * 60, endMinute = 7 * 60),
-    QuietPreset("23:00–07:00", enabled = true, startMinute = 23 * 60, endMinute = 7 * 60),
-    QuietPreset("22:00–07:00", enabled = true, startMinute = 22 * 60, endMinute = 7 * 60),
-    QuietPreset("00:00–08:00", enabled = true, startMinute = 0, endMinute = 8 * 60),
-)
 
 /**
  * 主动消息用户设置。
  *
  * [enabledSessionIds] 只保存用户手动勾选的会话；会话被删除后会在排程与执行前自动清理。
+ * 免打扰时段由用户自行选择开始与结束时间，支持跨午夜。
  */
 data class ProactiveSettings(
     val enabled: Boolean = false,
@@ -55,12 +33,6 @@ data class ProactiveSettings(
     val quietEndMinute: Int = 7 * 60,
     val notifyEnabled: Boolean = true,
 ) {
-    val selectedQuietPresetIndex: Int
-        get() = ProactiveQuietPresets.indexOfFirst { preset ->
-            preset.enabled == quietEnabled &&
-                (!enabled || (preset.startMinute == quietStartMinute && preset.endMinute == quietEndMinute))
-        }.let { if (it >= 0) it else 1 }
-
     val quietLabel: String
         get() = if (!quietEnabled) "不开启" else "${formatMinute(quietStartMinute)}–${formatMinute(quietEndMinute)}"
 
@@ -128,9 +100,6 @@ const val MAX_PROACTIVE_LOGS = 20
 
 val ProactiveFrequency.label: String
     @Composable get() = tr(labelZh)
-
-val ProactiveFrequency.summary: String
-    @Composable get() = tr(summaryZh)
 
 val ProactiveOutcome.label: String
     @Composable get() = tr(labelZh)

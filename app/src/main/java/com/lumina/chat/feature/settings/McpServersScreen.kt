@@ -61,7 +61,6 @@ import com.lumina.chat.data.mcp.MAX_MCP_SERVER_NAME_LENGTH
 import com.lumina.chat.data.mcp.McpConnectionState
 import com.lumina.chat.data.mcp.McpServerConfig
 import com.lumina.chat.data.mcp.validateMcpAuthHeader
-import com.lumina.chat.data.mcp.validateMcpEndpoint
 import com.lumina.chat.data.mcp.validateMcpUrl
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -428,10 +427,10 @@ private fun McpServerEditorScreen(
     val authState = rememberTextFieldState(existing?.authHeader.orEmpty())
     var enabled by rememberSaveable { mutableStateOf(existing?.enabled ?: true) }
     var attempted by rememberSaveable { mutableStateOf(false) }
+    var diagnosisAttempted by rememberSaveable { mutableStateOf(false) }
     var showDelete by rememberSaveable { mutableStateOf(false) }
     var testing by remember { mutableStateOf(false) }
     var diagnosis by remember { mutableStateOf<McpConnectionState?>(null) }
-    var diagnosisError by remember { mutableStateOf<String?>(null) }
 
     val name = nameState.text.toString().trim()
     val url = urlState.text.toString().trim()
@@ -447,13 +446,13 @@ private fun McpServerEditorScreen(
     val inputError = nameError ?: urlError ?: authError
 
     val runDiagnosis = {
-        val endpointError = validateMcpEndpoint(url, auth)?.let { trAnywhere(it) }
+        val endpointError = urlError ?: authError
         if (endpointError != null) {
+            diagnosisAttempted = true
             diagnosis = null
-            diagnosisError = endpointError
         } else {
+            diagnosisAttempted = false
             diagnosis = null
-            diagnosisError = null
             testing = true
             scope.launch {
                 val result = manager.testConnection(
@@ -586,13 +585,13 @@ private fun McpServerEditorScreen(
                         )
                         Spacer(Modifier.height(LuminaTokens.Spacing.xs))
                         Text(
-                            text = if (attempted && urlError != null) {
+                            text = if ((attempted || diagnosisAttempted) && urlError != null) {
                                 urlError
                             } else {
                                 tr("例如 http://192.168.1.5:3000/mcp")
                             },
                             style = MiuixTheme.textStyles.footnote2,
-                            color = if (attempted && urlError != null) {
+                            color = if ((attempted || diagnosisAttempted) && urlError != null) {
                                 LuminaTokens.Tint.Red
                             } else {
                                 MiuixTheme.colorScheme.onSurfaceVariantSummary
@@ -610,13 +609,13 @@ private fun McpServerEditorScreen(
                         )
                         Spacer(Modifier.height(LuminaTokens.Spacing.xs))
                         Text(
-                            text = if (attempted && authError != null) {
+                            text = if ((attempted || diagnosisAttempted) && authError != null) {
                                 authError
                             } else {
                                 tr("鉴权（可选）：例如 Authorization: Bearer xxx")
                             },
                             style = MiuixTheme.textStyles.footnote2,
-                            color = if (attempted && authError != null) {
+                            color = if ((attempted || diagnosisAttempted) && authError != null) {
                                 LuminaTokens.Tint.Red
                             } else {
                                 MiuixTheme.colorScheme.onSurfaceVariantSummary
@@ -649,7 +648,6 @@ private fun McpServerEditorScreen(
                         Spacer(Modifier.height(LuminaTokens.Spacing.xs))
                         val detailLine: String? = when {
                             testing -> tr("正在连接…")
-                            diagnosisError != null -> diagnosisError
                             diagnosis is McpConnectionState.Connected -> {
                                 val state = diagnosis as McpConnectionState.Connected
                                 val toolsText = if (state.tools.isEmpty()) {
@@ -668,7 +666,7 @@ private fun McpServerEditorScreen(
                             else -> null
                         }
                         if (detailLine != null) {
-                            val isError = diagnosisError != null || diagnosis is McpConnectionState.Failed
+                            val isError = diagnosis is McpConnectionState.Failed
                             Text(
                                 text = detailLine,
                                 style = MiuixTheme.textStyles.footnote2,

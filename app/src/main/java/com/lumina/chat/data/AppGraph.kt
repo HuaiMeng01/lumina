@@ -1,6 +1,7 @@
 package com.lumina.chat.data
 
 import android.content.Context
+import com.lumina.chat.data.feedback.DevelopmentProgressRepository
 import com.lumina.chat.data.mcp.McpClientManager
 import com.lumina.chat.data.mcp.McpServerRepository
 import com.lumina.chat.data.proactive.ProactiveMessageRepository
@@ -48,6 +49,8 @@ object AppGraph {
     private var _proactiveRunner: ProactiveRunner? = null
     @Volatile
     private var _updateManager: UpdateManager? = null
+    @Volatile
+    private var _developmentProgressRepository: DevelopmentProgressRepository? = null
     @Volatile
     private var _appForeground: Boolean = false
 
@@ -100,6 +103,9 @@ object AppGraph {
 
     val updateManager: UpdateManager
         get() = checkNotNull(_updateManager) { "AppGraph 尚未初始化：请先调用 AppGraph.init(context)" }
+
+    val developmentProgressRepository: DevelopmentProgressRepository
+        get() = checkNotNull(_developmentProgressRepository) { "AppGraph 尚未初始化：请先调用 AppGraph.init(context)" }
 
     val aiService: AiService by lazy { OpenAiCompatibleService() }
 
@@ -190,6 +196,9 @@ object AppGraph {
         }
         if (_updateManager == null) {
             _updateManager = UpdateManager(appContext)
+        }
+        if (_developmentProgressRepository == null) {
+            _developmentProgressRepository = DevelopmentProgressRepository(appContext)
         }
     }
 }

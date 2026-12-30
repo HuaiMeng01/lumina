@@ -1,6 +1,5 @@
 package com.lumina.chat.feature.settings
 
-import com.lumina.chat.data.model.summary
 import com.lumina.chat.core.i18n.trAnywhere
 import com.lumina.chat.data.model.label
 import com.lumina.chat.core.i18n.tr
@@ -48,8 +47,8 @@ import com.lumina.chat.core.designsystem.component.LuminaDropdownPopup
 import com.lumina.chat.core.designsystem.component.LuminaGlassFloatingButton
 import com.lumina.chat.core.designsystem.component.LuminaInfoDialog
 import com.lumina.chat.core.designsystem.component.LuminaListRow
-import com.lumina.chat.core.designsystem.component.LuminaOptionDialog
 import com.lumina.chat.core.designsystem.component.LuminaSwitchRow
+import com.lumina.chat.core.designsystem.component.LuminaTimeRangeDialog
 import com.lumina.chat.core.designsystem.component.luminaDropdownAnchorRow
 import com.lumina.chat.core.designsystem.component.luminaDropdownAnchorValue
 import com.lumina.chat.core.designsystem.component.rememberLuminaDropdownState
@@ -57,7 +56,6 @@ import com.lumina.chat.core.designsystem.feedback.LocalLuminaHaptics
 import com.lumina.chat.core.designsystem.token.LuminaTokens
 import com.lumina.chat.data.AppGraph
 import com.lumina.chat.data.model.ProactiveFrequency
-import com.lumina.chat.data.model.ProactiveQuietPresets
 import com.lumina.chat.data.model.ProactiveSettings
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -216,7 +214,7 @@ fun ProactiveSettingsScreen(
                 state = frequencyDropdown,
                 backdrop = backdrop,
                 options = ProactiveFrequency.entries.map { frequency ->
-                    LuminaDropdownOption(text = frequency.label, summary = frequency.summary)
+                    LuminaDropdownOption(text = frequency.label)
                 },
                 selectedIndex = ProactiveFrequency.entries.indexOf(settings.frequency),
                 onSelect = { index ->
@@ -324,14 +322,6 @@ fun ProactiveSettingsScreen(
                         modifier = Modifier.luminaDropdownAnchorRow(frequencyDropdown),
                         onClick = { frequencyDropdown.expanded = true },
                     )
-                    Text(
-                        text = settings.frequency.summary,
-                        style = MiuixTheme.textStyles.footnote2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = LuminaTokens.Spacing.sm),
-                    )
                     LuminaListRow(
                         title = quietItem.title,
                         subtitle = tr("这段时间不主动发送"),
@@ -430,25 +420,23 @@ fun ProactiveSettingsScreen(
         }
     }
 
-    LuminaOptionDialog(
+    LuminaTimeRangeDialog(
         show = showQuietDialog,
         onDismissRequest = { showQuietDialog = false },
         backdrop = backdrop,
         title = quietItem.title,
-        options = ProactiveQuietPresets.map { tr(it.label) },
-        selectedIndex = settings.selectedQuietPresetIndex,
-        onSelect = { index ->
-            val preset = ProactiveQuietPresets.getOrNull(index)
-            if (preset != null) {
-                repository.updateSettings {
-                    it.copy(
-                        quietEnabled = preset.enabled,
-                        quietStartMinute = preset.startMinute,
-                        quietEndMinute = preset.endMinute,
-                    )
-                }
-                if (settings.enabled) scheduler.resetSchedule()
+        enabled = settings.quietEnabled,
+        startMinute = settings.quietStartMinute,
+        endMinute = settings.quietEndMinute,
+        onConfirm = { quietEnabled, startMinute, endMinute ->
+            repository.updateSettings {
+                it.copy(
+                    quietEnabled = quietEnabled,
+                    quietStartMinute = startMinute,
+                    quietEndMinute = endMinute,
+                )
             }
+            if (settings.enabled) scheduler.resetSchedule()
         },
     )
 

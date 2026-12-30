@@ -79,7 +79,7 @@ private val acknowledgements = listOf(
 
 /**
  * 应用详情（动态极光 + 半透明卡片式关于页）：
- * 顶部居中展示应用图标、渐变品牌字与版本号；下方依次是仓库 / 协议 / 引擎信息卡，
+ * 顶部居中展示应用图标、渐变品牌字与版本号；下方依次是仓库 / 协议 / 许可信息卡，
  * 以及可展开收起的「特别致谢」卡片。
  *
  * 滚动行为：
@@ -179,8 +179,6 @@ fun AppDetailScreen(
     }
 
     val version = SettingsCatalog.item(SettingsCatalog.ID_APP_VERSION).summary.removeSuffix("-debug")
-    val engine = SettingsCatalog.item(SettingsCatalog.ID_APP_UI_ENGINE).summary
-    val minSystem = SettingsCatalog.item(SettingsCatalog.ID_APP_MIN_SYSTEM).summary
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val uriHandler = LocalUriHandler.current
@@ -321,16 +319,6 @@ fun AppDetailScreen(
                         value = tr("第三方组件"),
                         showChevron = true,
                         onClick = { showLicenses = true },
-                    )
-                    LuminaListRow(
-                        title = tr("UI 引擎"),
-                        value = engine,
-                        showChevron = false,
-                    )
-                    LuminaListRow(
-                        title = tr("最低系统"),
-                        value = minSystem,
-                        showChevron = false,
                     )
                 }
             }

@@ -31,6 +31,7 @@ enum class SettingsPage(val titleZh: String, val subtitleZh: String) {
     Proactive("主动消息", "随机时间主动发消息"),
     LiveNotification("实况通知", "回复进度与系统权限"),
     Update("更新", "检查新版本与更新日志"),
+    Feedback("问题反馈", "交流群、反馈与开发进度"),
     AppDetail("应用详情", "版本与基础信息"),
 }
 
@@ -81,6 +82,7 @@ object SettingsCatalog {
     const val ID_PROACTIVE = "proactive.entry"
     const val ID_LIVE_NOTIFICATION = "liveNotification.entry"
     const val ID_UPDATE = "update.entry"
+    const val ID_FEEDBACK = "feedback.entry"
     const val ID_APP_DETAIL = "appDetail.entry"
 
     // ---- 个人资料（我的信息） ----
@@ -133,8 +135,6 @@ object SettingsCatalog {
     // ---- 应用详情 ----
     const val ID_APP_VERSION = "appDetail.version"
     const val ID_APP_PACKAGE = "appDetail.package"
-    const val ID_APP_UI_ENGINE = "appDetail.uiEngine"
-    const val ID_APP_MIN_SYSTEM = "appDetail.minSystem"
 
     val items: List<SettingItem> = listOf(
         // ---------- 主页面 ----------
@@ -225,6 +225,16 @@ object SettingsCatalog {
             icon = MiuixIcons.Update,
             iconTint = LuminaTokens.Tint.Blue,
             targetPage = SettingsPage.Update,
+        ),
+        SettingItem(
+            id = ID_FEEDBACK,
+            page = SettingsPage.Main,
+            titleZh = "问题反馈",
+            summaryZh = "交流群、反馈与开发进度",
+            keywords = listOf("问题反馈", "反馈", "建议", "bug", "交流群", "qq群", "频道", "github", "gitee", "issue", "联系", "feedback", "report", "community", "开发进度", "进度"),
+            icon = MiuixIcons.Messages,
+            iconTint = LuminaTokens.Tint.Green,
+            targetPage = SettingsPage.Feedback,
         ),
         SettingItem(
             id = ID_APP_DETAIL,
@@ -515,20 +525,6 @@ object SettingsCatalog {
             summaryZh = BuildConfig.APPLICATION_ID,
             keywords = listOf("包名", "应用 ID", "package", "applicationId"),
         ),
-        SettingItem(
-            id = ID_APP_UI_ENGINE,
-            page = SettingsPage.AppDetail,
-            titleZh = "UI 引擎",
-            summaryZh = "Miuix 0.9.5-beta03 · Glass",
-            keywords = listOf("UI", "引擎", "miuix", "玻璃", "glass"),
-        ),
-        SettingItem(
-            id = ID_APP_MIN_SYSTEM,
-            page = SettingsPage.AppDetail,
-            titleZh = "最低系统",
-            summaryZh = "Android 13（API 33）",
-            keywords = listOf("系统", "安卓", "android", "api", "版本"),
-        ),
     )
 
     /**
@@ -540,7 +536,7 @@ object SettingsCatalog {
         SettingsSection(itemIds = listOf(ID_MODEL_SERVICE, ID_MCP_SERVERS)),
         SettingsSection(itemIds = listOf(ID_ROLE_PROMPTS, ID_CHAT, ID_PROACTIVE)),
         SettingsSection(itemIds = listOf(ID_PERSONALIZATION, ID_LIVE_NOTIFICATION)),
-        SettingsSection(itemIds = listOf(ID_UPDATE, ID_APP_DETAIL)),
+        SettingsSection(itemIds = listOf(ID_UPDATE, ID_FEEDBACK, ID_APP_DETAIL)),
     )
 
     private val byId: Map<String, SettingItem> = items.associateBy { it.id }

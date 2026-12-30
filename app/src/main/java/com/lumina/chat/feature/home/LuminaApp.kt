@@ -61,6 +61,7 @@ import com.lumina.chat.feature.messages.MessagesScreen
 import com.lumina.chat.feature.onboarding.OnboardingFlow
 import com.lumina.chat.feature.settings.AppDetailScreen
 import com.lumina.chat.feature.settings.ChatSettingsScreen
+import com.lumina.chat.feature.settings.FeedbackScreen
 import com.lumina.chat.feature.settings.LiveNotificationScreen
 import com.lumina.chat.feature.settings.McpServersScreen
 import com.lumina.chat.feature.settings.ModelServiceScreen
@@ -619,6 +620,11 @@ private fun DestinationContent(
             )
 
             SettingsPage.Update -> UpdateScreen(
+                backdrop = settingsSubBackdrop,
+                onBack = onBackFromSubpage,
+            )
+
+            SettingsPage.Feedback -> FeedbackScreen(
                 backdrop = settingsSubBackdrop,
                 onBack = onBackFromSubpage,
             )

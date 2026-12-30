@@ -722,6 +722,7 @@ private fun iconFor(item: SettingItem): ImageVector {
         SettingsPage.Proactive -> MiuixIcons.Messages
         SettingsPage.LiveNotification -> MiuixIcons.Update
         SettingsPage.Update -> MiuixIcons.Update
+        SettingsPage.Feedback -> MiuixIcons.Messages
         SettingsPage.AppDetail -> MiuixIcons.Info
         SettingsPage.Main -> MiuixIcons.Search
     }
@@ -739,6 +740,7 @@ private fun tintFor(item: SettingItem): Color {
         SettingsPage.Proactive -> LuminaTokens.Tint.Purple
         SettingsPage.LiveNotification -> LuminaTokens.Tint.Green
         SettingsPage.Update -> LuminaTokens.Tint.Blue
+        SettingsPage.Feedback -> LuminaTokens.Tint.Green
         SettingsPage.AppDetail -> LuminaTokens.Tint.Gray
         SettingsPage.Main -> LuminaTokens.Tint.Blue
     }

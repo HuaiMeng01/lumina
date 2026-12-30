@@ -143,6 +143,8 @@ app/src/main/java/com/lumina/chat/
         ├── OpenSourceAgreementScreen.kt # 开源协议（应用详情子页：Lumina 自身 Apache-2.0 说明 + 许可全文入口）
         ├── OpenSourceLicensesScreen.kt # 开源许可（应用详情子页：分组第三方组件与许可徽标）
         ├── AppDetailScreen.kt          # 应用详情（动态极光随滚动过渡到页面底色 + 图标/品牌字/版本 + 半透明信息卡与特别致谢）
+        ├── FeedbackScreen.kt           # 问题反馈（交流群 / GitHub & Gitee 反馈 / 应用内反馈编辑器 / 开发进度入口）
+        ├── DevelopmentProgressScreen.kt # 开发进度（Gitee Issues 进度卡片 / 分类筛选 / 官方回复 / 空状态与刷新）
 ```
 
 依赖方向：`feature → core / data`，`data → data.model`，`core → 无业务依赖`。**feature 之间不互相引用**。
@@ -235,7 +237,9 @@ object AppGraph {
 - `UserProfileRepository` 暴露 `StateFlow<UserProfile>`，`update()` 自动 trim、空值回退默认、长度截断、性别/国家校验回退；邮箱仅接受合法格式，非法输入保留当前有效邮箱（无有效值时回退默认）；`reset()` 恢复默认。
 - 「我的信息」页按 HyperOS 版式分为**基础资料**（头像、昵称）与**详细资料**（邮箱、性别、国家或地区）两张卡片；行使用 Miuix `BasicComponent`，选项弹窗使用 Miuix `GlassDialog` + `TextField` / `RadioButton` / `BasicComponent`（封装在 `LuminaDialogs.kt`），改动即时保存。
 - 设置通用组件统一 Miuix 原生交互：可点击 `LuminaListRow` 与开关行 `LuminaSwitchRow` 基于 Miuix `BasicComponent`（整行按压反馈），各设置页开关、搜索关闭 / 清除 / 历史胶囊 / 搜索结果、搜索框清除按钮、头像预设选择均改用 Miuix `IconButton` / `TextButton` / `BasicComponent` / `Card`；emoji 头像文字改用 Miuix `Text`。聊天气泡、三点动画、Markdown 代码块、主题预览卡、极光头部与渐变品牌字等 Miuix 无对应组件的区域保留自绘。
-- 应用详情页改为动态极光关于页：顶部居中应用图标、渐变「Lumina」品牌字与版本号；全屏极光在「粉紫暖色 ↔ 蓝紫冷色」两套色板间以 6s 半周期较快渐变并让色团以 12s 半周期漂移；上滑时极光淡出为页面底色，滑到底部为纯白 / 深灰底（底部预留 160dp 让 hero 完全滑出顶栏）。顶栏完全使用 Miuix 原生 `GlassTopAppBar`（开启 `progressiveBlur`）：顶部即显示圆形玻璃返回键，滚动后居中「应用详情」标题与渐进模糊带淡入，材质与描边按全局 `LuminaGlassSpec` 透传（柔光玻璃与轻柔透砂在顶栏按钮 / 模糊带上可区分）。半透明信息卡展示项目仓库（底部玻璃选择弹层：GitHub / Gitee + 完成）、用户协议、隐私政策（红字「已同意」）、开源协议（Lumina 自身 Apache-2.0 说明）、开源许可（第三方组件清单）、UI 引擎与最低系统；「特别致谢」卡片默认展开，支持点击收起/展开。法律文档统一采用文章式布局：`LuminaLegalArticle` 渲染大标题 / 副标题 / 元信息与逐节白色圆角卡片，段落用正文灰字，重点提示用主色浅底圆角框，列表用主色圆点；`GlassPage(expandable = true)` 让大标题随滚动收起为玻璃顶栏。
+- 应用详情页改为动态极光关于页：顶部居中应用图标、渐变「Lumina」品牌字与版本号；全屏极光在「粉紫暖色 ↔ 蓝紫冷色」两套色板间以 6s 半周期较快渐变并让色团以 12s 半周期漂移；上滑时极光淡出为页面底色，滑到底部为纯白 / 深灰底（底部预留 160dp 让 hero 完全滑出顶栏）。顶栏完全使用 Miuix 原生 `GlassTopAppBar`（开启 `progressiveBlur`）：顶部即显示圆形玻璃返回键，滚动后居中「应用详情」标题与渐进模糊带淡入，材质与描边按全局 `LuminaGlassSpec` 透传（柔光玻璃与轻柔透砂在顶栏按钮 / 模糊带上可区分）。半透明信息卡展示项目仓库（底部玻璃选择弹层：GitHub / Gitee + 完成）、用户协议、隐私政策（红字「已同意」）、开源协议（Lumina 自身 Apache-2.0 说明）、开源许可（第三方组件清单）；「特别致谢」卡片默认展开，支持点击收起/展开。法律文档统一采用文章式布局：`LuminaLegalArticle` 渲染大标题 / 副标题 / 元信息与逐节白色圆角卡片，段落用正文灰字，重点提示用主色浅底圆角框，列表用主色圆点；`GlassPage(expandable = true)` 让大标题随滚动收起为玻璃顶栏。
+- **问题反馈**：设置首页新增「问题反馈」入口（`SettingsCatalog.ID_FEEDBACK` → `FeedbackScreen`）：展示「加入交流群」（打开 QQ 群邀请链接）、「前往 GitHub 反馈」（打开 GitHub Issues）、「前往 Gitee 反馈」（打开 Gitee Issues）与「应用内反馈」（页内填写标题与反馈内容后，携带应用版本、设备型号与 Android 版本信息，经预填标题/正文的 GitHub Issues 新建页提交）；QQ 频道不加入口。下方「开发进度」进入 `DevelopmentProgressScreen`，由 `DevelopmentProgressRepository` 请求 Gitee Issues 公共 API（`GET /api/v5/repos/huaimenga/lumina/issues?state=all&per_page=30`），本地缓存 5 分钟并在失败时保留上次结果：顶部按「全部 / 新功能 / Bug 修复」筛选，卡片展示分类、日期、标题、摘要、官方回复（仓库作者 `huaimenga` 在该 Issue 下的最新评论）与五段状态进度条，点击卡片打开对应 Gitee Issue；无 Issue 时显示空状态并支持刷新。应用详情页移除「UI 引擎」与「最低系统」两行。
+  - **Gitee Issue 标签约定**：分类标签含 `新功能 / 功能 / 建议 / 需求 / feature` 归为「新功能」，含 `bug / 缺陷 / 故障 / 修复 / fix` 归为「Bug 修复」，无匹配归为「问题反馈」；状态标签含 `已确认 / 已采纳 / 已收录` → 已确认（2/5）、`开发中 / 进行中 / 处理中` → 开发中（3/5）、`待发版 / 待发布 / 待更新` → 待发版（4/5）、`已发布 / 已完成 / 已修复` 或已关闭 → 已发布（5/5），无状态标签且打开 → 待确认（1/5）。
 - **应用个性化持久化**：`AppGraph.appearanceRepository` 持有 `AppearanceSettings(themeMode, autoDarkMode, dynamicColor, advancedMaterial, materialStyle, predictiveBack, hapticFeedback)`，`LuminaApp` 用它初始化 `AppThemeState`，每个 setter 变化即经 `Repository.update()` 写入 `SharedPreferences("lumina_appearance")`。`LuminaTheme` 通过 `isSystemInDarkTheme()` + `effectiveDark()` 决定实际深浅色；设置入口在自动切换开启时显示「跟随系统」。
 - 聊天页视觉优化：顶栏副标题精简为单行（角色会话「角色 · 模型」、普通会话「模型名」，过长模型名保留尾部），时间戳改为每组消息上方居中并**按 5 分钟间隔分组显示**（`shouldShowMessageTime`：首条消息或与上一条相隔 ≥5 分钟才显示），组内分段气泡间距收紧；纯错误气泡使用浅红底 + 信息图标；输入栏发送键在可发送时为主色、生成中变为错误色停止键。
 
@@ -291,7 +295,7 @@ object AppGraph {
 
 ### 4.8 主动消息
 
-- **入口与设置**：设置首页「对话体验」组新增「主动消息」（动态值已开启 / 已关闭）→ `ProactiveSettingsScreen`：总开关（显示下次触发时间或已暂停）、会话选择（用户自行勾选需要开启的会话，显示未读红点）、发送频率（`LuminaDropdownPopup`）、免打扰时段、新消息通知开关、通知权限（区分运行时权限 / 系统总开关 / 渠道禁用，运行时权限已授予后直接跳系统设置）、省电策略、发送记录与清空记录，底部悬浮「立即试一次」按钮；所有设置项均已注册进 `SettingsCatalog`，支持全局搜索。
+- **入口与设置**：设置首页「对话体验」组新增「主动消息」（动态值已开启 / 已关闭）→ `ProactiveSettingsScreen`：总开关（显示下次触发时间或已暂停）、会话选择（用户自行勾选需要开启的会话，显示未读红点）、发送频率（`LuminaDropdownPopup`）、免打扰时段（自定义开始与结束时间，支持跨天）、新消息通知开关、通知权限（区分运行时权限 / 系统总开关 / 渠道禁用，运行时权限已授予后直接跳系统设置）、省电策略、发送记录与清空记录，底部悬浮「立即试一次」按钮；所有设置项均已注册进 `SettingsCatalog`，支持全局搜索。
 - **调度与生成**：`ProactivePlanner` 按频率生成随机间隔；`ProactiveScheduler` 使用 WorkManager 链式单次任务，避免常驻；`ProactiveMessageWorker` 触发 `ProactiveRunner`，校验总开关、至少一个已选会话、免打扰时段与每日上限后，通过 `ChatEngine.generateProactiveReply` 注入角色、时间与会话记忆生成一条简短消息；不调用 MCP，成功后写入原会话并更新消息页未读红点；`ProactiveNotifier` 使用独立通知渠道，`ProactiveMessageRepository` 持久化设置与最近发送记录。
 - **立即试一次**：仍要求总开关开启且至少选择一个会话，跳过随机间隔、免打扰与每日上限，但仍检查模型配置、会话是否正在生成、应用前后台与通知权限；生成期间用户修改频率时，后续随机间隔采用最新设置。
 

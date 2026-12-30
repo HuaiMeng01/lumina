@@ -23,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -36,7 +37,9 @@ import com.lumina.chat.core.designsystem.token.LuminaTokens
 import com.lumina.chat.data.model.RolePrompt
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.NumberPicker
 import top.yukonga.miuix.kmp.basic.RadioButton
+import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
@@ -46,6 +49,7 @@ import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import java.util.Locale
 
 /**
  * 玻璃弹窗：单行文本编辑（昵称 / 邮箱等）。
@@ -428,6 +432,175 @@ fun LuminaAvatarPickerDialog(
                     },
                 )
             }
+        }
+    }
+}
+
+/**
+ * 玻璃弹窗：选择免打扰时间段。
+ * 开关、小时与分钟滚轮均使用 Miuix 原生 Switch 与 NumberPicker，支持跨午夜。
+ */
+@Composable
+fun LuminaTimeRangeDialog(
+    show: Boolean,
+    onDismissRequest: () -> Unit,
+    backdrop: LayerBackdrop,
+    title: String,
+    enabled: Boolean,
+    startMinute: Int,
+    endMinute: Int,
+    onConfirm: (enabled: Boolean, startMinute: Int, endMinute: Int) -> Unit,
+) {
+    val glassSpec = LocalLuminaGlassSpec.current
+    val haptics = LocalLuminaHaptics.current
+    val colors = MiuixTheme.colorScheme
+
+    var draftEnabled by remember { mutableStateOf(enabled) }
+    var draftStart by remember { mutableIntStateOf(startMinute) }
+    var draftEnd by remember { mutableIntStateOf(endMinute) }
+
+    LaunchedEffect(show) {
+        if (show) {
+            draftEnabled = enabled
+            draftStart = startMinute
+            draftEnd = endMinute
+        }
+    }
+
+    GlassDialog(
+        show = show,
+        onDismissRequest = onDismissRequest,
+        backdrop = if (glassSpec.advanced) backdrop else null,
+        title = title,
+        material = glassSpec.material,
+        stroke = glassSpec.stroke,
+    ) {
+        Column {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = tr("开启免打扰"),
+                        style = MiuixTheme.textStyles.title3,
+                        color = colors.onSurface,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = tr("这段时间不主动发送"),
+                        style = MiuixTheme.textStyles.body2,
+                        color = colors.onSurfaceVariantSummary,
+                    )
+                }
+                Switch(
+                    checked = draftEnabled,
+                    onCheckedChange = { checked ->
+                        haptics.toggle()
+                        draftEnabled = checked
+                    },
+                )
+            }
+            Spacer(Modifier.height(LuminaTokens.Spacing.lg))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(LuminaTokens.Spacing.md),
+            ) {
+                TimeWheelColumn(
+                    modifier = Modifier.weight(1f),
+                    label = tr("开始"),
+                    minuteOfDay = draftStart,
+                    enabled = draftEnabled,
+                    onChange = { draftStart = it },
+                )
+                TimeWheelColumn(
+                    modifier = Modifier.weight(1f),
+                    label = tr("结束"),
+                    minuteOfDay = draftEnd,
+                    enabled = draftEnabled,
+                    onChange = { draftEnd = it },
+                )
+            }
+            Spacer(Modifier.height(LuminaTokens.Spacing.lg))
+            Row(horizontalArrangement = Arrangement.spacedBy(LuminaTokens.Spacing.md)) {
+                GlassDialogButton(
+                    onClick = {
+                        haptics.click()
+                        onDismissRequest()
+                    },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(text = tr("取消"), style = MiuixTheme.textStyles.button)
+                }
+                GlassDialogButton(
+                    onClick = {
+                        haptics.click()
+                        onConfirm(draftEnabled, draftStart, draftEnd)
+                        onDismissRequest()
+                    },
+                    modifier = Modifier.weight(1f),
+                    role = GlassDialogButtonRole.Primary,
+                ) {
+                    Text(text = tr("确定"), style = MiuixTheme.textStyles.button)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimeWheelColumn(
+    modifier: Modifier,
+    label: String,
+    minuteOfDay: Int,
+    enabled: Boolean,
+    onChange: (Int) -> Unit,
+) {
+    val hour = minuteOfDay / 60
+    val minute = minuteOfDay % 60
+    val colors = MiuixTheme.colorScheme
+
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = label,
+            style = MiuixTheme.textStyles.body2,
+            color = colors.onSurfaceVariantSummary,
+        )
+        Spacer(Modifier.height(LuminaTokens.Spacing.xs))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            NumberPicker(
+                value = hour,
+                onValueChange = { onChange(it * 60 + minute) },
+                modifier = Modifier.weight(1f),
+                enabled = enabled,
+                range = 0..23,
+                label = { String.format(Locale.US, "%02d", it) },
+                visibleItemCount = 3,
+                wrapAround = true,
+                textStyle = MiuixTheme.textStyles.title3,
+            )
+            Text(
+                text = ":",
+                style = MiuixTheme.textStyles.title3,
+                color = colors.onSurface,
+            )
+            NumberPicker(
+                value = minute,
+                onValueChange = { onChange(hour * 60 + it) },
+                modifier = Modifier.weight(1f),
+                enabled = enabled,
+                range = 0..59,
+                label = { String.format(Locale.US, "%02d", it) },
+                visibleItemCount = 3,
+                wrapAround = true,
+                textStyle = MiuixTheme.textStyles.title3,
+            )
         }
     }
 }

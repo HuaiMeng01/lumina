@@ -107,6 +107,7 @@ object SettingsCatalog {
     const val ID_CHAT_BASE_URL = "chat.baseUrl"
     const val ID_CHAT_API_KEY = "chat.apiKey"
     const val ID_CHAT_MODEL = "chat.model"
+    const val ID_CHAT_FETCH_MODELS = "chat.fetchModels"
     const val ID_CHAT_VISION_REUSE = "chat.visionReuse"
     const val ID_CHAT_VISION_MODEL = "chat.visionModel"
     const val ID_CHAT_TEST = "chat.test"
@@ -135,6 +136,7 @@ object SettingsCatalog {
     // ---- 应用详情 ----
     const val ID_APP_VERSION = "appDetail.version"
     const val ID_APP_PACKAGE = "appDetail.package"
+    const val ID_APP_BETA = "appDetail.acceptBeta"
 
     val items: List<SettingItem> = listOf(
         // ---------- 主页面 ----------
@@ -161,7 +163,7 @@ object SettingsCatalog {
             page = SettingsPage.Main,
             titleZh = "模型服务",
             summaryZh = "服务商、模型与连接测试",
-            keywords = listOf("模型", "服务商", "供应商", "接口", "AI", "api", "key", "api key", "deepseek", "硅基流动", "siliconflow", "mimo", "小米", "openai", "自定义", "测试连接", "视图模型", "识图", "model", "provider", "service", "vision"),
+            keywords = listOf("模型", "获取模型", "模型列表", "拉取模型", "服务商", "供应商", "接口", "AI", "api", "key", "api key", "deepseek", "硅基流动", "siliconflow", "mimo", "小米", "openai", "自定义", "测试连接", "视图模型", "识图", "model", "provider", "service", "vision", "fetch models"),
             icon = MiuixIcons.Lock,
             iconTint = LuminaTokens.Tint.Teal,
             targetPage = SettingsPage.ModelService,
@@ -373,6 +375,13 @@ object SettingsCatalog {
             keywords = listOf("模型", "主模型", "AI", "模型名称", "model", "deepseek-chat", "deepseek-v3", "chat"),
         ),
         SettingItem(
+            id = ID_CHAT_FETCH_MODELS,
+            page = SettingsPage.ModelService,
+            titleZh = "获取模型",
+            summaryZh = "从服务商拉取可用模型列表",
+            keywords = listOf("获取模型", "模型列表", "拉取模型", "可用模型", "选择模型", "models", "fetch", "list models"),
+        ),
+        SettingItem(
             id = ID_CHAT_VISION_REUSE,
             page = SettingsPage.ModelService,
             titleZh = "沿用主模型",
@@ -524,6 +533,13 @@ object SettingsCatalog {
             titleZh = "包名",
             summaryZh = BuildConfig.APPLICATION_ID,
             keywords = listOf("包名", "应用 ID", "package", "applicationId"),
+        ),
+        SettingItem(
+            id = ID_APP_BETA,
+            page = SettingsPage.AppDetail,
+            titleZh = "接受测试版",
+            summaryZh = "开启后可接收测试版更新",
+            keywords = listOf("测试版", "beta", "内测", "抢先", "测试", "更新通道", "accept beta"),
         ),
     )
 

@@ -9,6 +9,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.lumina.chat.core.designsystem.component.LuminaInfoDialog
 import com.lumina.chat.core.designsystem.component.LuminaUpdateDialog
+import com.lumina.chat.core.util.VersionCompare
 import com.lumina.chat.data.AppGraph
 import com.lumina.chat.data.update.UpdateState
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
@@ -45,7 +46,11 @@ fun UpdateDialogHost(
                 show = promptVisible,
                 onDismissRequest = manager::dismissPrompt,
                 backdrop = backdrop,
-                title = tr("发现新版本"),
+                title = if (VersionCompare.isBetaVersion(current.info.versionName)) {
+                    tr("发现测试版")
+                } else {
+                    tr("发现新版本")
+                },
                 summary = summary,
                 notes = current.info.changelog,
                 primaryText = tr("立即更新"),

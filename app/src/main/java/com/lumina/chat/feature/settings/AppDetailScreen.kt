@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,8 +52,10 @@ import com.lumina.chat.core.designsystem.component.LuminaHeroDetailPage
 import com.lumina.chat.core.designsystem.component.LuminaHeroWordmark
 import com.lumina.chat.core.designsystem.component.LuminaListRow
 import com.lumina.chat.core.designsystem.component.LuminaRepoSheet
+import com.lumina.chat.core.designsystem.component.LuminaSwitchRow
 import com.lumina.chat.core.designsystem.feedback.LocalLuminaHaptics
 import com.lumina.chat.core.designsystem.token.LuminaTokens
+import com.lumina.chat.data.AppGraph
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -179,6 +182,7 @@ fun AppDetailScreen(
     }
 
     val version = SettingsCatalog.item(SettingsCatalog.ID_APP_VERSION).summary.removeSuffix("-debug")
+    val acceptBeta by AppGraph.updateManager.acceptBeta.collectAsState()
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val uriHandler = LocalUriHandler.current
@@ -281,6 +285,23 @@ fun AppDetailScreen(
                         .fillMaxWidth()
                         .height(heroHeight),
                 )
+            }
+
+            item(key = "update-channel") {
+                LuminaCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = LuminaTokens.Spacing.page),
+                    insideMargin = PaddingValues(horizontal = LuminaTokens.Spacing.card, vertical = 4.dp),
+                    containerAlpha = LuminaTokens.Alpha.FrostedCard,
+                ) {
+                    LuminaSwitchRow(
+                        title = tr("接受测试版"),
+                        summary = tr("开启后可接收测试版更新"),
+                        checked = acceptBeta,
+                        onCheckedChange = { AppGraph.updateManager.setAcceptBeta(it) },
+                    )
+                }
             }
 
             item(key = "about") {

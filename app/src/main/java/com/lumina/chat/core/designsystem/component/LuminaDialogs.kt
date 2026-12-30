@@ -158,10 +158,28 @@ fun LuminaOptionDialog(
     title: String,
     options: List<String>,
     selectedIndex: Int,
+    searchable: Boolean = false,
+    searchPlaceholder: String = tr("搜索"),
+    emptyText: String = tr("没有匹配项"),
     onSelect: (Int) -> Unit,
 ) {
     val glassSpec = LocalLuminaGlassSpec.current
     val haptics = LocalLuminaHaptics.current
+    val colors = MiuixTheme.colorScheme
+    val queryState = rememberTextFieldState("")
+    val query = if (searchable) queryState.text.toString().trim() else ""
+    val scrollState = rememberScrollState()
+    val visibleOptions = if (query.isEmpty()) {
+        options.withIndex().toList()
+    } else {
+        options.withIndex().filter { it.value.contains(query, ignoreCase = true) }
+    }
+    LaunchedEffect(show) {
+        if (show && searchable) queryState.clearText()
+    }
+    LaunchedEffect(show, query) {
+        if (show) scrollState.scrollTo(0)
+    }
     GlassDialog(
         show = show,
         onDismissRequest = onDismissRequest,
@@ -171,26 +189,50 @@ fun LuminaOptionDialog(
         stroke = glassSpec.stroke,
     ) {
         Column(
-            modifier = Modifier
-                .heightIn(max = 420.dp)
-                .verticalScroll(rememberScrollState()),
+            modifier = Modifier.heightIn(max = 420.dp),
         ) {
-            options.forEachIndexed { index, option ->
-                val select = {
-                    haptics.toggle()
-                    onSelect(index)
-                    onDismissRequest()
-                }
-                BasicComponent(
-                    title = option,
-                    onClick = select,
-                    endActions = {
-                        RadioButton(
-                            selected = index == selectedIndex,
-                            onClick = select,
-                        )
-                    },
+            if (searchable) {
+                TextField(
+                    state = queryState,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = searchPlaceholder,
+                    useLabelAsPlaceholder = true,
+                    colors = TextFieldDefaults.textFieldColors(),
+                    textStyle = MiuixTheme.textStyles.body1,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                 )
+                Spacer(Modifier.height(LuminaTokens.Spacing.sm))
+            }
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(scrollState),
+            ) {
+                if (visibleOptions.isEmpty()) {
+                    Text(
+                        text = emptyText,
+                        style = MiuixTheme.textStyles.body2,
+                        color = colors.onSurfaceVariantSummary,
+                        modifier = Modifier.padding(vertical = LuminaTokens.Spacing.md),
+                    )
+                }
+                visibleOptions.forEach { (index, option) ->
+                    val select = {
+                        haptics.toggle()
+                        onSelect(index)
+                        onDismissRequest()
+                    }
+                    BasicComponent(
+                        title = option,
+                        onClick = select,
+                        endActions = {
+                            RadioButton(
+                                selected = index == selectedIndex,
+                                onClick = select,
+                            )
+                        },
+                    )
+                }
             }
         }
     }

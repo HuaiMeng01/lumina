@@ -58,6 +58,7 @@ import com.lumina.chat.core.designsystem.component.LuminaCard
 import com.lumina.chat.core.designsystem.component.LuminaGlassFloatingButton
 import com.lumina.chat.core.designsystem.feedback.LocalLuminaHaptics
 import com.lumina.chat.core.designsystem.token.LuminaTokens
+import com.lumina.chat.core.util.VersionCompare
 import com.lumina.chat.data.AppGraph
 import com.lumina.chat.data.update.AppUpdateInfo
 import com.lumina.chat.data.update.UpdateState
@@ -567,7 +568,6 @@ private fun ReleaseCard(
     val content: @Composable () -> Unit = {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -575,6 +575,19 @@ private fun ReleaseCard(
                 style = MiuixTheme.textStyles.title3,
                 color = colors.onSurface,
             )
+            if (VersionCompare.isBetaVersion(release.versionName)) {
+                Spacer(Modifier.width(LuminaTokens.Spacing.sm))
+                Text(
+                    text = tr("测试版"),
+                    style = MiuixTheme.textStyles.body2,
+                    color = colors.primary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(colors.primary.copy(alpha = 0.12f))
+                        .padding(horizontal = LuminaTokens.Spacing.sm, vertical = 2.dp),
+                )
+            }
+            Spacer(Modifier.weight(1f))
             if (date.isNotBlank()) {
                 Text(
                     text = date,
@@ -647,8 +660,16 @@ private fun statusLabel(state: UpdateState, loading: Boolean): String = when (st
         else -> tr("已是最新")
     }
     UpdateState.Checking -> tr("正在检查")
-    is UpdateState.Available -> tr("发现新版本")
-    is UpdateState.Downloading -> tr("发现新版本")
+    is UpdateState.Available -> if (VersionCompare.isBetaVersion(state.info.versionName)) {
+        tr("发现测试版")
+    } else {
+        tr("发现新版本")
+    }
+    is UpdateState.Downloading -> if (VersionCompare.isBetaVersion(state.info.versionName)) {
+        tr("发现测试版")
+    } else {
+        tr("发现新版本")
+    }
     is UpdateState.Ready -> tr("更新已下载")
     UpdateState.UpToDate -> if (BuildConfig.DEBUG) tr("开发版本") else tr("已是最新")
     is UpdateState.Failed -> tr("检查失败")

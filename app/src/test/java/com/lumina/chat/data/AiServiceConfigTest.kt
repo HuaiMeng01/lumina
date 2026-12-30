@@ -1,5 +1,6 @@
 package com.lumina.chat.data
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -58,5 +59,24 @@ class AiServiceConfigTest {
 
         val remoteHttps = remoteHttp.copy(baseUrl = "https://example.com/v1")
         assertNull(validateAiConfig(remoteHttps))
+    }
+
+    @Test
+    fun validateAiEndpointDoesNotRequireModelName() {
+        val config = AiConfig(
+            provider = AiProvider.Custom,
+            baseUrl = "https://example.com/v1",
+            model = "",
+            apiKey = "sk-test",
+        )
+        assertNull(validateAiEndpoint(config))
+        assertNotNull(validateAiConfig(config))
+    }
+
+    @Test
+    fun modelsUrlHandlesBaseUrlAndFullChatCompletionsUrl() {
+        assertEquals("https://api.deepseek.com/v1/models", modelsUrl("https://api.deepseek.com/v1"))
+        assertEquals("https://api.deepseek.com/v1/models", modelsUrl(" https://api.deepseek.com/v1/chat/completions/ "))
+        assertEquals("http://127.0.0.1:8000/models", modelsUrl("http://127.0.0.1:8000/"))
     }
 }

@@ -37,6 +37,7 @@ import com.lumina.chat.core.designsystem.component.LuminaDropdownPopup
 import com.lumina.chat.core.designsystem.component.LuminaEditDialog
 import com.lumina.chat.core.designsystem.component.LuminaInfoDialog
 import com.lumina.chat.core.designsystem.component.LuminaListRow
+import com.lumina.chat.core.designsystem.component.LuminaOptionDialog
 import com.lumina.chat.core.designsystem.component.LuminaSwitchRow
 import com.lumina.chat.core.designsystem.component.luminaDropdownAnchorRow
 import com.lumina.chat.core.designsystem.component.luminaDropdownAnchorValue
@@ -47,6 +48,8 @@ import com.lumina.chat.data.AiSettingsRepository
 import com.lumina.chat.data.AppGraph
 import com.lumina.chat.data.ConnectionTestResult
 import com.lumina.chat.data.validateAiConfig
+import com.lumina.chat.data.validateAiEndpoint
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
@@ -55,7 +58,7 @@ import top.yukonga.miuix.kmp.blur.LayerBackdrop
 
 /**
  * 模型服务（二级页）：
- * 1. 模型配置：服务商 / API 地址 / API Key（Keystore 密文）/ 主模型；
+ * 1. 模型配置：服务商 / API 地址 / API Key（Keystore 密文）/ 主模型 / 获取模型；
  * 2. 视图模型（识图）：可沿用主模型，也可单独指定一个支持图片输入的模型；
  * 3. 连接测试：页面底部玻璃悬浮「测试连接」按钮，验证地址、Key 与主模型。
  * 全部使用 Miuix 列表行、SmallTitle、Switch 与 GlassDialog 弹窗。
@@ -77,6 +80,35 @@ fun ModelServiceScreen(
     var showTestDialog by remember { mutableStateOf(false) }
     var testResult by remember { mutableStateOf("") }
     var saveError by remember { mutableStateOf<String?>(null) }
+    var fetchingModels by remember { mutableStateOf(false) }
+    var fetchedModels by remember { mutableStateOf<List<String>>(emptyList()) }
+    var showModelPicker by remember { mutableStateOf(false) }
+    var fetchError by remember { mutableStateOf<String?>(null) }
+
+    val runFetchModels: () -> Unit = {
+        if (!fetchingModels) {
+            val snapshot = config
+            val problem = validateAiEndpoint(snapshot)
+            if (problem != null) {
+                fetchError = problem
+            } else {
+                fetchingModels = true
+                scope.launch {
+                    try {
+                        val models = AppGraph.aiService.listModels(snapshot)
+                        fetchedModels = models
+                        showModelPicker = true
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        fetchError = e.message?.takeIf { it.isNotBlank() } ?: trAnywhere("获取模型失败")
+                    } finally {
+                        fetchingModels = false
+                    }
+                }
+            }
+        }
+    }
 
     val runConnectionTest: () -> Unit = {
         if (!testing) {
@@ -190,6 +222,13 @@ fun ModelServiceScreen(
                         showChevron = true,
                         onClick = { editField = EditField.Model },
                     )
+                    LuminaListRow(
+                        title = SettingsCatalog.item(SettingsCatalog.ID_CHAT_FETCH_MODELS).title,
+                        subtitle = tr("从服务商拉取可用模型列表"),
+                        value = if (fetchingModels) tr("获取中…") else null,
+                        showChevron = !fetchingModels,
+                        onClick = runFetchModels,
+                    )
                 }
             }
 
@@ -272,6 +311,27 @@ fun ModelServiceScreen(
                 null -> Unit
             }
         },
+    )
+
+    LuminaOptionDialog(
+        show = showModelPicker,
+        onDismissRequest = { showModelPicker = false },
+        backdrop = backdrop,
+        title = tr("选择主模型"),
+        options = fetchedModels,
+        selectedIndex = fetchedModels.indexOf(config.model),
+        searchable = true,
+        searchPlaceholder = tr("搜索模型"),
+        emptyText = tr("没有匹配的模型"),
+        onSelect = { index -> fetchedModels.getOrNull(index)?.let { settings.setModel(it) } },
+    )
+
+    LuminaInfoDialog(
+        show = fetchError != null,
+        onDismissRequest = { fetchError = null },
+        backdrop = backdrop,
+        title = tr("获取模型失败"),
+        summary = fetchError.orEmpty(),
     )
 
     LuminaInfoDialog(

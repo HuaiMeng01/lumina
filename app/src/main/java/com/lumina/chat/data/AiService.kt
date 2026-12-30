@@ -65,8 +65,8 @@ sealed interface ConnectionTestResult {
 /** API 调用异常：message 已是可直接展示给用户的中文说明 */
 class AiException(message: String, val retryable: Boolean = false) : IOException(message)
 
-/** 表单校验；返回 null 表示配置齐全 */
-fun validateAiConfig(config: AiConfig): String? {
+/** 地址与 Key 校验；获取模型列表只需这两项；返回 null 表示可用 */
+fun validateAiEndpoint(config: AiConfig): String? {
     val baseUrl = config.baseUrl.trim()
     if (baseUrl.isBlank()) return trAnywhere("请先填写 API 地址")
     if (!baseUrl.startsWith("https://") && !baseUrl.startsWith("http://")) {
@@ -75,8 +75,14 @@ fun validateAiConfig(config: AiConfig): String? {
     if (baseUrl.startsWith("http://") && !isLoopbackUrl(baseUrl)) {
         return trAnywhere("API 地址需使用 https://（本机地址除外）")
     }
-    if (config.model.isBlank()) return trAnywhere("请先填写模型名称")
     if (config.apiKey.isBlank()) return trAnywhere("请先填写 API Key")
+    return null
+}
+
+/** 表单校验；返回 null 表示配置齐全 */
+fun validateAiConfig(config: AiConfig): String? {
+    validateAiEndpoint(config)?.let { return it }
+    if (config.model.isBlank()) return trAnywhere("请先填写模型名称")
     return null
 }
 
@@ -111,6 +117,9 @@ interface AiService {
 
     /** 用真实 chat/completions 请求验证地址、Key、模型是否可用 */
     suspend fun testConnection(config: AiConfig): ConnectionTestResult
+
+    /** 拉取当前服务商可用的模型 ID 列表（GET /models），失败时抛出 AiException */
+    suspend fun listModels(config: AiConfig): List<String>
 }
 
 /**
@@ -318,6 +327,45 @@ class OpenAiCompatibleService : AiService {
         }
     }
 
+    override suspend fun listModels(config: AiConfig): List<String> = withContext(Dispatchers.IO) {
+        validateAiEndpoint(config)?.let { throw AiException(it, retryable = false) }
+        val request = Request.Builder()
+            .url(modelsUrl(config.baseUrl))
+            .header("Authorization", "Bearer ${config.apiKey.trim()}")
+            .header("Accept", "application/json")
+            .header("User-Agent", "Lumina/0.1 (Android)")
+            .get()
+            .build()
+        try {
+            testClient.newCall(request).execute().use { response ->
+                val body = runCatching { response.body?.string().orEmpty() }.getOrDefault("")
+                if (!response.isSuccessful) {
+                    throw AiException(mapHttpError(response.code, body), retryable = false)
+                }
+                val json = runCatching { JSONObject(body) }.getOrNull()
+                    ?: throw AiException(trAnywhere("响应格式异常：不是有效的 JSON"), retryable = false)
+                if (json.has("error")) {
+                    val message = json.optJSONObject("error")?.stringOrNull("message").orEmpty()
+                    throw AiException(
+                        trAnywhere("服务返回错误：%1\$s", message.ifBlank { trAnywhere("未知错误") }),
+                        retryable = false,
+                    )
+                }
+                val models = parseModelIds(json)
+                if (models.isEmpty()) {
+                    throw AiException(trAnywhere("服务商没有返回可用模型"), retryable = false)
+                }
+                models
+            }
+        } catch (e: AiException) {
+            throw e
+        } catch (e: IOException) {
+            throw AiException(mapIoException(e), retryable = false)
+        } catch (e: Exception) {
+            throw AiException(trAnywhere("获取模型失败：%1\$s", e.message ?: e.javaClass.simpleName), retryable = false)
+        }
+    }
+
     private fun buildChatRequest(
         config: AiConfig,
         systemPrompt: String,
@@ -478,6 +526,39 @@ private fun isQuotaOrBalanceError(body: String): Boolean {
     private companion object {
         val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
     }
+}
+
+/** 从 OpenAI 兼容 baseUrl 推导模型列表地址；兼容用户填了完整 /chat/completions 的情况 */
+internal fun modelsUrl(baseUrl: String): String {
+    val trimmed = baseUrl.trim().trimEnd('/')
+    val root = if (trimmed.endsWith("/chat/completions")) {
+        trimmed.removeSuffix("/chat/completions").trimEnd('/')
+    } else {
+        trimmed
+    }
+    return "$root/models"
+}
+
+/** 解析 GET /models 响应；不是有效 JSON 时返回 null，支持标准 data[] 以及部分网关的 models[] */
+internal fun parseModelIds(body: String): List<String>? {
+    val root = runCatching { JSONObject(body) }.getOrNull() ?: return null
+    return parseModelIds(root)
+}
+
+internal fun parseModelIds(root: JSONObject): List<String> {
+    val array = root.optJSONArray("data") ?: root.optJSONArray("models") ?: return emptyList()
+    val ids = linkedSetOf<String>()
+    for (i in 0 until array.length()) {
+        val item = array.opt(i)
+        val id = when (item) {
+            is JSONObject -> item.stringOrNull("id")?.takeIf { it.isNotBlank() }
+                ?: item.stringOrNull("name")?.takeIf { it.isNotBlank() }
+            is String -> item.takeIf { it.isNotBlank() }
+            else -> null
+        }
+        if (!id.isNullOrBlank()) ids.add(id.trim())
+    }
+    return ids.sortedWith(String.CASE_INSENSITIVE_ORDER)
 }
 
 /** 按 index 累加流式 tool_calls 的 id / name / arguments 片段 */

@@ -16,7 +16,10 @@ import java.util.Locale
 
 /** 全局更新弹窗宿主：负责自动检查、手动检查、下载进度与安装入口。 */
 @Composable
-fun UpdateDialogHost(backdrop: LayerBackdrop) {
+fun UpdateDialogHost(
+    backdrop: LayerBackdrop,
+    suppressDownloadDialog: Boolean = false,
+) {
     val manager = AppGraph.updateManager
     val state by manager.state.collectAsState()
     val promptVisible by manager.promptVisible.collectAsState()
@@ -53,24 +56,27 @@ fun UpdateDialogHost(backdrop: LayerBackdrop) {
         }
 
         is UpdateState.Downloading -> {
-            val progress = current.progress.takeIf { it >= 0f }
-            val percent = (current.progress.coerceAtLeast(0f) * 100).toInt()
-            LuminaUpdateDialog(
-                show = true,
-                onDismissRequest = {},
-                backdrop = backdrop,
-                title = tr("正在下载更新"),
-                summary = if (progress != null) {
-                    "v${current.info.versionName} · $percent%"
-                } else {
-                    "v${current.info.versionName}"
-                },
-                progress = progress,
-                primaryText = tr("下载中"),
-                primaryEnabled = false,
-                onPrimary = {},
-                secondaryText = null,
-            )
+            // 更新页内由底部「检查更新」胶囊直接显示下载进度，不再叠加进度弹窗
+            if (!suppressDownloadDialog) {
+                val progress = current.progress.takeIf { it >= 0f }
+                val percent = (current.progress.coerceAtLeast(0f) * 100).toInt()
+                LuminaUpdateDialog(
+                    show = true,
+                    onDismissRequest = {},
+                    backdrop = backdrop,
+                    title = tr("正在下载更新"),
+                    summary = if (progress != null) {
+                        "v${current.info.versionName} · $percent%"
+                    } else {
+                        "v${current.info.versionName}"
+                    },
+                    progress = progress,
+                    primaryText = tr("下载中"),
+                    primaryEnabled = false,
+                    onPrimary = {},
+                    secondaryText = null,
+                )
+            }
         }
 
         is UpdateState.Ready -> {

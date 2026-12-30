@@ -6,7 +6,8 @@
 - 应用个性化：外观 / 材质与色彩 / 交互三个分区；支持**自动切换深色模式**（跟随系统深浅色）、**预测性返回**（系统边缘返回手势跟手预览上一页，松手完成、取消回弹）与**触感反馈**（点击、开关切换、底部导航滑动刻度、长按）；所有个性化选项经 `AppearanceRepository` 持久化到 SharedPreferences `lumina_appearance`，重启后保持。
 - MCP 工具调用：设置首页新增「MCP 服务」，支持多服务器管理、连接诊断、启用开关与「保存并连接」；对话最多连续 5 轮工具调用，系统提示词注入工具清单，工具结果实时回传模型继续作答；聊天页在 AI 气泡内展示可展开的工具调用卡片，并随消息持久化。
 - 主动消息：在「设置 › 主动消息」中开启后，按随机间隔向选中的会话发送消息（不调用 MCP）；支持独立通知渠道、未读红点、免打扰时段、每日上限、立即试一次、发送记录与清空记录。
-- 应用更新：打开应用时静默检查 Gitee Release 最新正式版，也可在「设置 › 更新」手动检查；更新页展示版本概览与更新日志，支持卡片翻面查看完整日志、应用内下载 APK 并交由系统安装。
+- 应用更新：打开应用时静默检查 Gitee Release 最新正式版，也可在「设置 › 更新」手动检查；更新页展示版本概览卡与历史版本列表，顶部版本卡翻面查看当前版本日志，历史版本卡翻面查看全部日志并定位到该版本，支持应用内下载 APK 并交由系统安装。
+- 新手引导：全新安装首次启动依次展示欢迎、设置语言、协议与声明、基础设置、完成五步；保留浅色极光背景，欢迎页展示蓝紫粉渐变「Lumina」品牌字、呼吸柔光与副标题「本地优先的 AI 对话伙伴」，全程使用 Miuix 原生玻璃返回键 / 主操作胶囊；语言可选跟随系统 / 简体中文 / English，协议页可查看内置《Lumina 用户协议》与《Lumina 隐私政策》；老用户升级或已完成引导后冷启动直接进入消息页。
 - 包名：`com.lumina.chat`（debug 后缀 `.debug`）
 - 最低系统：Android 13（API 33，`miuix-blur` 的 AGSL 渐进模糊依赖 API 33 `RuntimeShader`）
 - 目标系统：API 35，编译 SDK 37.2
@@ -80,7 +81,9 @@ app/src/main/java/com/lumina/chat/
 │   │       ├── LuminaMarkdown.kt      # 轻量 Markdown 渲染（标题/列表/引用/代码块复制/行内样式/链接）
 │   │       ├── LuminaSearchField.kt    # 设置搜索激活态输入框（Miuix TextFieldState API）
 │   │       ├── LuminaGlassSearchField.kt # 设置页固定玻璃搜索栏（GlassTextField + glassPanel）
+│   │       ├── LuminaOnboardingScaffold.kt # 首次引导骨架：极光采样层 + 玻璃返回键 / 主操作胶囊 / 圆形箭头
 │   ├── navigation/AppTab.kt            # 一级入口枚举：Messages("消息")、Settings("设置")
+│   ├── legal/LegalDocuments.kt         # 内置《Lumina 用户协议》与《Lumina 隐私政策》分节正文（引导与设置内查看共用）
 │   └── util/TimeFormat.kt              # 会话时间 / 消息时间格式化
 │
 ├── data/
@@ -110,6 +113,7 @@ app/src/main/java/com/lumina/chat/
 │   ├── LiveNotificationActionReceiver.kt # 通知 action 广播：停止生成 / 结束测试
 │   ├── AppearanceRepository.kt         # 外观与交互设置持久化（SharedPreferences lumina_appearance）
 │   ├── UserProfileRepository.kt        # SharedPreferences 持久化
+│   ├── OnboardingRepository.kt         # 首次引导状态（SharedPreferences lumina_onboarding；区分全新安装与老用户升级）
 │   ├── SearchHistoryRepository.kt      # 设置搜索历史（SharedPreferences + StateFlow）
 │   ├── proactive/                      # 主动消息：ProactivePlanner / Scheduler / Runner / Worker / Notifier / MessageRepository
 │   └── AppGraph.kt                     # 手动 DI 装配（需先 init(context)）
@@ -117,9 +121,10 @@ app/src/main/java/com/lumina/chat/
 └── feature/
     ├── home/LuminaApp.kt               # 应用外壳：主题、系统栏、背板、Tab 切换、返回栈
     ├── messages/MessagesScreen.kt      # 消息页
+    ├── onboarding/OnboardingFlow.kt    # 首次引导流程：欢迎 / 设置语言 / 协议与声明 / 基础设置 / 完成
     ├── chat/ChatScreen.kt              # 会话页
     ├── update/
-    │   ├── UpdateScreen.kt             # 更新页：版本卡 + 更新日志卡片翻转 + 玻璃「检查更新」按钮
+    │   ├── UpdateScreen.kt             # 更新页：版本卡 + 历史版本列表 + 竖向卡片翻面日志 + 玻璃「检查更新」按钮
     │   └── UpdateDialogHost.kt         # 全局更新弹窗宿主（下载进度 / 安装）
     └── settings/
         ├── SettingsCatalog.kt          # 设置项单一数据源（注册表 + 搜索）
@@ -161,6 +166,7 @@ LuminaApp
 ```
 
 - 底部导航只有两项：`AppTab.Messages`（消息）/ `AppTab.Settings`（设置）；重新点「设置」会把设置子页重置回首页。
+- 首次启动：`AppGraph` 最先创建 `OnboardingRepository`。全新安装且磁盘没有任何旧应用数据时视为未完成引导，`LuminaApp` 在 `LuminaTheme` 内直接渲染 `OnboardingFlow`（不创建主界面背板），完成后写入 `lumina_onboarding` 并触发静默检查更新；检测到旧 `shared_prefs`、`lumina_chat_store.json` 或非空 `chat_images` 目录则直接标记已完成，老用户升级不被打扰；首次即同步写入 `state_initialized`，引导中途被杀后仍停留在引导而不会误判为老用户。
 - 设置二级页由 `SettingsPage` 枚举驱动（`Main / Profile / Personalization / ModelService / McpServers / RolePrompts / Chat / Proactive / LiveNotification / AppDetail`），返回逐级进行：会话页 → 消息页；设置二级页 → 设置首页；设置首页 → 消息页。
 - **预测性返回**（AndroidManifest `enableOnBackInvokedCallback="true"`）：开启「应用个性化 › 预测性返回」后，`LuminaApp` 通过 `PredictiveBackHandler` 接管可返回状态，手势进度驱动当前页右移 28% + 缩放到 0.96 + 圆角裁切，底层渲染上一页预览（Chat→消息 Tab、设置二级页→设置 Tab、设置 Tab→消息 Tab），松手完成调用 `navigateBack()`，取消则 200ms 回弹；关闭开关或设置搜索态时退回普通 `BackHandler`。底部导航在预览期间按目标 Tab 高亮。
 - **触感反馈**：`LuminaHaptics` 封装点击 / 切换 / 底栏滑动刻度 / 长按四类系统触感（`View.performHapticFeedback`），由 `LocalLuminaHaptics` 注入，`ViewLuminaHaptics` 读取 `themeState.hapticFeedback` 动态开关；已接入玻璃按钮 / FAB / 列表行 / 开关行 / 卡片 / 下拉 / 弹窗 / 聊天长按复制 / 底栏点击与横向滑动切换。
@@ -222,7 +228,7 @@ object AppGraph {
 }
 ```
 
-- `UserProfile`：昵称（默认「怀梦」，16 字上限）、头像（6 个 emoji 渐变预设或相册图片 `avatarPhotoPath`，相册图压缩拷贝到 `filesDir/avatars/`）、邮箱（默认 `lumina@example.com`；`isValidEmail` / `emailError` 做格式校验，编辑弹窗非法时提示「邮箱格式不正确」或「请输入邮箱」并阻止保存）、性别（男 / 女 / 保密）、国家或地区（默认 中国，11 项可选）。
+- `UserProfile`：全新安装昵称与邮箱默认为空（界面显示「未设置」，不预填任何个人信息），昵称 16 字上限；头像（6 个 emoji 渐变预设或相册图片 `avatarPhotoPath`，相册图压缩拷贝到 `filesDir/avatars/`）；邮箱通过 `isValidEmail` / `emailError` 做格式校验，编辑弹窗非法时提示「邮箱格式不正确」或「请输入邮箱」并阻止保存；性别（男 / 女 / 保密）、国家或地区（默认 中国，11 项可选）。
 - `UserProfileRepository` 暴露 `StateFlow<UserProfile>`，`update()` 自动 trim、空值回退默认、长度截断、性别/国家校验回退；邮箱仅接受合法格式，非法输入保留当前有效邮箱（无有效值时回退默认）；`reset()` 恢复默认。
 - 「我的信息」页按 HyperOS 版式分为**基础资料**（头像、昵称）与**详细资料**（邮箱、性别、国家或地区）两张卡片；行使用 Miuix `BasicComponent`，选项弹窗使用 Miuix `GlassDialog` + `TextField` / `RadioButton` / `BasicComponent`（封装在 `LuminaDialogs.kt`），改动即时保存。
 - 设置通用组件统一 Miuix 原生交互：可点击 `LuminaListRow` 与开关行 `LuminaSwitchRow` 基于 Miuix `BasicComponent`（整行按压反馈），各设置页开关、搜索关闭 / 清除 / 历史胶囊 / 搜索结果、搜索框清除按钮、头像预设选择均改用 Miuix `IconButton` / `TextButton` / `BasicComponent` / `Card`；emoji 头像文字改用 Miuix `Text`。聊天气泡、三点动画、Markdown 代码块、主题预览卡、极光头部与渐变品牌字等 Miuix 无对应组件的区域保留自绘。
@@ -289,7 +295,7 @@ object AppGraph {
 ### 4.9 应用更新
 
 - **版本源**：`UpdateManager` 请求 Gitee Releases API `GET /api/v5/repos/huaimenga/lumina/releases?per_page=20`，跳过预发布版本，按版本号倒序保存正式版列表；检查更新时选出最新正式版，并读取 `.apk` 附件的 `browser_download_url`、`created_at` 与 `body` 更新说明。
-- **触发方式**：`MainActivity.onCreate` 调用 `autoCheck()` 静默检查一次，仅发现新版本时弹出更新弹窗；「设置 › 更新」进入独立更新页，展示版本概览卡、最新更新日志与底部玻璃「检查更新」按钮，点击版本卡或「更新日志」以卡片翻面动画切换到完整更新日志页，状态覆盖检查中 / 发现新版本 / 下载进度 / 更新已下载 / 已是最新 / 检查失败。
+- **触发方式**：`MainActivity.onCreate` 调用 `autoCheck()` 静默检查一次，仅发现新版本时弹出更新弹窗；「设置 › 更新」进入独立更新页，展示版本概览卡、历史版本列表与底部玻璃「检查更新」按钮：顶部版本卡展示已是最新或待更新版本，点击后以竖向卡片翻面动画查看该版本日志；下方列出其他历史版本，点击历史版本卡进入全部更新日志并定位到对应版本。状态覆盖检查中 / 发现新版本 / 下载进度 / 更新已下载 / 已是最新 / 检查失败。
 - **下载与安装**：使用 OkHttp 下载到 `cacheDir/updates/`，下载完成先校验 APK 包名与当前应用一致，再经 `FileProvider` 交给系统安装器；首次需在系统设置中允许「安装未知应用」，返回后继续安装。更新只在 Release 包启用，Debug 包与 Release 包 applicationId 不同，不能互相覆盖安装。
 - **发布约定**：Release tag 使用 `vX.Y.Z`，APK 作为附件上传；新版本 APK 需沿用同一 release 签名证书，并递增 `versionCode` 与 `versionName`。
 

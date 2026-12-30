@@ -1,6 +1,6 @@
 # Lumina UI 规范
 
-> 版本：v1.1.2　UI 引擎：Miuix 0.9.5-beta03（`miuix-ui` / `miuix-glass` / `miuix-icons`）
+> 版本：v1.1.3　UI 引擎：Miuix 0.9.5-beta03（`miuix-ui` / `miuix-glass` / `miuix-icons`）
 > 适用代码：`app/src/main/java/com/lumina/chat/core/designsystem/` 与全部 `feature/`
 
 ---
@@ -249,7 +249,7 @@ val surfaceModifier = if (spec.advanced) {
 
 | 组件 | 文件 | 签名要点 | 用途 |
 | --- | --- | --- | --- |
-| `GlassPage` | `component/GlassPage.kt` | `(title, subtitle, backdrop, scrollBehavior, isContentScrolled, modifier, expandable=true, reserveBottomNav=true, onBack=null, actions, topContent=null, topContentHeight=0.dp, floatingActionButton, bottomBar, overlay=null, content: (PaddingValues) -> Unit)` | 所有页面的唯一骨架；`topContent` 为独立玻璃层，跟随顶栏高度贴在顶栏底部并计入内容顶部留白；`overlay` 放在所有玻璃层之上 |
+| `GlassPage` | `component/GlassPage.kt` | `(title, subtitle, backdrop, scrollBehavior, isContentScrolled, modifier, expandable=true, reserveBottomNav=true, onBack=null, actions, topContent=null, topContentHeight=0.dp, floatingActionButton, bottomBar, overlay=null, content: (PaddingValues) -> Unit)` | 常规页面（主界面 / 设置 / 会话）的唯一骨架；`topContent` 为独立玻璃层，跟随顶栏高度贴在顶栏底部并计入内容顶部留白；`overlay` 放在所有玻璃层之上。首次引导使用 `LuminaOnboardingScaffold` |
 | `LuminaScrollHeaderPage` | `component/LuminaScrollHeaderPage.kt` | `(title, titleAlpha: () -> Float, backdrop, isContentScrolled, modifier, reserveBottomNav=true, navigationIcon, actions, overlay, content: (PaddingValues) -> Unit)` | 可滚动大标题页面骨架（设置首页）：大标题与列表放在同一滚动内容里，和卡片一起滚动；不使用 `ExitUntilCollapsedScrollBehavior` 预折叠顶栏。滚动后由 `isContentScrolled` 触发 Miuix 原生 `GlassTopAppBar`（`expandable=false`、紧凑高度、保留 `progressiveBlur` 原生渐进模糊带；`overlay` 位于顶栏之上，吸顶搜索栏不会被模糊带裁切）并按 `titleAlpha` 淡入居中标题；`overlay` 放采样层之上的悬浮玻璃控件（如搜索框） |
 | `LuminaGlassIconButton` | 同上 | `(onClick, icon: ImageVector, contentDescription, modifier, backdrop: Backdrop?=null, size=44.dp, enabled=true)` | 顶栏返回 / 操作图标（自动继承顶栏采样） |
 | `LuminaGlassFab` | 同上 | `(onClick, backdrop, icon, contentDescription, modifier)` | 玻璃悬浮主按钮（主色） |
@@ -270,6 +270,8 @@ val surfaceModifier = if (spec.advanced) {
 | `LuminaSearchField` | `component/LuminaSearchField.kt` | `(state: TextFieldState, modifier, placeholder="搜索系统设置项", readOnly=false, onKeyboardAction=null, interactionSource=null)` | 设置搜索框：Miuix `TextField(state=…)`，圆角 23dp，背景 `secondaryContainer`，聚焦主色描边；前 Search，有内容且非只读时后 Clear（`state.clearText()`）；支持只读展示态与键盘搜索动作 |
 | `LuminaGlassSearchField` | `component/LuminaGlassSearchField.kt` | `(state: TextFieldState, backdrop, modifier, placeholder="搜索", readOnly=false, onKeyboardAction=null, interactionSource=null, fieldModifier=Modifier)` | 悬浮玻璃搜索框（高 48dp、圆角 24dp，取 `LuminaTokens.Size.SearchFieldHeight`）：`LuminaGlassContainer` + Miuix `GlassTextField`；普通态作为 `LuminaScrollHeaderPage.overlay` 与列表一起滚动，到达紧凑顶栏下方后吸顶保持可见（Nexio 设置页行为），搜索激活态放在 `LuminaGlassSearchLayer.overlay` 中，内容滚过时透出模糊背景；`fieldModifier` 用于给内部输入框挂 `focusRequester` |
 | `LuminaGlassSearchLayer` | `component/LuminaGlassSearchLayer.kt` | `(alpha=1f, content: @Composable () -> Unit, overlay: @Composable (LayerBackdrop) -> Unit)` | 全屏搜索页玻璃壳：把 `AmbientWallpaper + content` 录进独立背板并按 `alpha` 淡入（`graphicsLayer{alpha}.layerBackdrop`），再把背板交给 `overlay` 渲染玻璃搜索框 / 圆形玻璃关闭钮，避免激活搜索后玻璃退化为纯色块；feature 层不自行创建或录制 backdrop |
+| `LuminaOnboardingScaffold` | `component/LuminaOnboardingScaffold.kt` | `(modifier, showBack=false, onBack, primaryText=null, primaryEnabled=true, onPrimaryClick, showArrow=false, arrowEnabled=true, arrowAlpha=1f, onArrowClick, dimOverlay=0f, content)` | 首次引导专用骨架（不依赖 `GlassPage`）：极光渐变背景 + 内容录进内部 `rememberLayerBackdrop()` 采样层，左上玻璃返回键、底部 `LuminaGlassFloatingActionBar` 主胶囊、欢迎页 76dp 圆形玻璃箭头（自绘普通右箭头）浮在采样层之上；高级材质关闭时玻璃退化为纯色；深浅色极光色板仅允许在此组件内固定 |
+| `LuminaOnboardingWelcomeHero` | `component/LuminaOnboardingScaffold.kt` | `(title, subtitle, alpha, modifier)` | 欢迎页品牌字：随入场 `alpha` 放大淡入的大号「Lumina」（浅色主题蓝紫粉渐变、深色主题浅紫粉渐变，粗体 + 柔光投影）+ 标题后方随极光缓慢呼吸的柔光光晕 + 延迟淡入的小字副标题（中英双语由 `AppText` 提供） |
 | `LuminaHeroDetailPage` | `component/LuminaHeroDetail.kt` | `(title, titleAlpha, auroraAlpha, backdrop, onBack, modifier, content: BoxScope.() -> Unit)` | 动态极光详情页骨架：底层「页面底色 + 极光（`auroraAlpha` 控制淡出）+ 内容」录制进 `backdrop`；极光在粉紫暖色与蓝紫冷色两套色板间以 6s 半周期渐变、色团 12s 漂移，随滚动淡出为纯页面底色；顶栏完全使用 Miuix 原生 `GlassTopAppBar`（`progressiveBlur`、始终悬浮的圆形玻璃返回键、居中标题 `titleAlpha`、渐进模糊带），透传全局 `style / material / stroke` |
 | `LuminaRepoSheet` | `component/LuminaRepoSheet.kt` | `(show, onDismissRequest, backdrop, onOpenGithub, onOpenGitee)` | 底部项目仓库玻璃弹层：`GlassBottomSheet` + 居中标题「项目仓库」+ GitHub / Gitee 圆形矢量图标入口 + 全宽「完成」按钮 |
 | `LuminaHeroWordmark` | `component/LuminaHeroDetail.kt` | `(text, modifier)` | 紫粉蓝渐变品牌字（深浅色两套渐变，designsystem 内固定色值） |
@@ -401,8 +403,17 @@ val surfaceModifier = if (spec.advanced) {
 - 持久化与组装：`RolePromptRepository` 存 `filesDir/lumina_role_prompts.json`；`ChatSession` 保存创建时快照（`rolePromptId / rolePromptName / rolePromptText / useProfileCognition / customCognition`）；`RolePromptPromptBuilder.buildSystemPrompt(session, profile)` 在每次请求时生成系统提示词：无角色为 Lumina 默认提示词；有角色为「固定扮演规则 +【角色设定】角色名称/提示词快照 +【关于用户】」——沿用资料实时读取当前昵称/性别/国家或地区（不含邮箱），单独填写使用会话快照中的自定义认知；修改/删除提示词不影响旧会话。
 
 **8.4.5 个人资料持久化**
-- `UserProfile(nickname="怀梦", avatarPreset=0, avatarPhotoPath=null, email="lumina@example.com", gender="男", country="中国")`；常量 `DEFAULT_NICKNAME / DEFAULT_EMAIL / DEFAULT_GENDER / DEFAULT_COUNTRY`、`MAX_NICKNAME_LENGTH=16`、`MAX_EMAIL_LENGTH=64`、`PRESET_COUNT=6`、选项表 `GENDERS = [男, 女, 保密]`、`COUNTRIES = [中国, 中国香港, 中国澳门, 中国台湾, 新加坡, 马来西亚, 日本, 韩国, 美国, 英国, 其他]`。
+- `UserProfile(nickname="", avatarPreset=0, avatarPhotoPath=null, email="", gender="保密", country="中国")`；全新安装昵称与邮箱为空（界面显示「未设置」），常量 `DEFAULT_NICKNAME / DEFAULT_EMAIL / DEFAULT_GENDER / DEFAULT_COUNTRY`、`MAX_NICKNAME_LENGTH=16`、`MAX_EMAIL_LENGTH=64`、`PRESET_COUNT=6`、选项表 `GENDERS = [男, 女, 保密]`、`COUNTRIES = [中国, 中国香港, 中国澳门, 中国台湾, 新加坡, 马来西亚, 日本, 韩国, 美国, 英国, 其他]`。
 - `UserProfileRepository` 存 `SharedPreferences("lumina_user_profile")`；`update()` 统一 trim、空值回退默认、截断长度、性别/国家不在选项表时回退默认；`MainActivity.onCreate` 在 `setContent` 前调用 `AppGraph.init(applicationContext)`。
+
+### 8.5 首次启动引导 `feature/onboarding`
+
+参照 Nexio 首次引导：欢迎 → 设置语言 → 协议与声明 → 基础设置 → 完成，仅全新安装首次启动显示；老用户升级与已完成用户冷启动直接进入消息页。
+
+- **触发与持久化**：`AppGraph` 最先初始化 `OnboardingRepository`（`SharedPreferences("lumina_onboarding")`）。首次读取若不存在 `state_initialized`，检查是否已有旧应用数据（除 `lumina_onboarding.xml` 外的 `shared_prefs/*.xml`、`filesDir/lumina_chat_store.json`、非空 `filesDir/chat_images`）：有则视为老用户直接写 `completed=true`，否则写 `completed=false`，并同步 `commit()` `state_initialized=true`，保证引导中途被杀后重启仍停留在引导而非误判老用户。`LuminaApp` 收集 `completed`，未完成时在 `LuminaTheme` 内直接渲染 `OnboardingFlow` 并跳过主界面背板创建；点击「开始使用」调用 `complete()` 并触发 `updateManager.autoCheck()`（MainActivity 仅在已完成时自动检查更新）。
+- **骨架与视觉**：`LuminaOnboardingScaffold` 封装采样层（不透明极光渐变底 + 蓝紫光雾缓慢漂移 + 内容 + 可选 `dimOverlay`）与玻璃层（左上圆形返回键、底部玻璃主操作胶囊、欢迎页圆形箭头）；feature 层不直接创建 backdrop 或引用 `.glass.`；深浅色两套极光色板跟随 `MiuixTheme.colorScheme.background` 明度切换。欢迎页保留同一套浅色极光，居中显示大号蓝紫粉渐变「Lumina」（深色主题用浅紫粉渐变）+ 呼吸柔光光晕 + 副标题「本地优先的 AI 对话伙伴」；950ms 动画渐显标题、收起暗幕并淡入箭头按钮；箭头为自绘普通右箭头，使用主题内容色（`MiuixIcons.Forward` 为外链样式，不用于此处）。
+- **步骤**：欢迎页为浅色极光背景 + 大号蓝紫粉渐变「Lumina」品牌字 + 柔光光晕与小字副标题 + 底部圆形玻璃箭头；语言页 `MiuixIcons.Translate` + 「设置语言」+ 白卡三选项（跟随系统 / 简体中文 / English，选中主色对勾），点击即 `AppLanguage.apply()` 切换并跟随 Activity 重建，当前页与语言选中状态保持；协议页 `MiuixIcons.Notes` + 说明 + 白卡两行入口（用户协议 / 隐私政策）+ 底部可点击勾选行，未勾选时「继续」禁用，条款查看页在同一流程内以 `LegalDocument`（`core/legal/LegalDocuments.kt`）分节展示并提供顶部返回；基础设置页沿用设置页的风格与开关行（自动切换深色模式 / 高级材质 / 预测性返回 / 触感反馈），直接绑定 `AppThemeState` 并实时生效；完成页居中「Lumina」+ 副标题 + 「开始使用」主胶囊。
+- **返回与转场**：`AnimatedContent` 横向推入淡出；`BackHandler` 按步骤返回（条款查看 → 协议与声明 → 设置语言 → 欢迎；完成 → 基础设置）。文案全部经 `core/i18n/AppText` 支持中英双语。
 
 ---
 

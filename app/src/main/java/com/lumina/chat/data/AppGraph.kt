@@ -19,6 +19,8 @@ object AppGraph {
     @Volatile
     private var _appContext: Context? = null
     @Volatile
+    private var _onboardingRepository: OnboardingRepository? = null
+    @Volatile
     private var _profileRepository: UserProfileRepository? = null
     @Volatile
     private var _searchHistoryRepository: SearchHistoryRepository? = null
@@ -53,6 +55,9 @@ object AppGraph {
         get() = checkNotNull(_appContext) { "AppGraph 尚未初始化：请先调用 AppGraph.init(context)" }
 
     fun appContextOrNull(): Context? = _appContext
+
+    val onboardingRepository: OnboardingRepository
+        get() = checkNotNull(_onboardingRepository) { "AppGraph 尚未初始化：请先调用 AppGraph.init(context)" }
 
     val profileRepository: UserProfileRepository
         get() = checkNotNull(_profileRepository) { "AppGraph 尚未初始化：请先调用 AppGraph.init(context)" }
@@ -124,6 +129,10 @@ object AppGraph {
     fun init(context: Context) {
         val appContext = context.applicationContext
         _appContext = appContext
+        // 必须最先初始化：此时磁盘上尚未产生新版本的其他配置，才能准确判断是否为老用户
+        if (_onboardingRepository == null) {
+            _onboardingRepository = OnboardingRepository(appContext)
+        }
         if (_profileRepository == null) {
             _profileRepository = UserProfileRepository(appContext)
         }

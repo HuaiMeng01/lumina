@@ -13,7 +13,7 @@ import java.util.TimeZone
 class RolePromptPromptBuilderTest {
 
     private val profile = UserProfile(
-        nickname = "怀梦",
+        nickname = "阿澈",
         email = "secret@example.com",
         gender = "男",
         country = "中国",
@@ -47,7 +47,7 @@ class RolePromptPromptBuilderTest {
         val prompt = buildSystemPrompt(session(), profile)
         assertTrue(prompt.contains("角色名称：同桌"))
         assertTrue(prompt.contains("你是外冷内热的同桌"))
-        assertTrue(prompt.contains("用户昵称：怀梦"))
+        assertTrue(prompt.contains("用户昵称：阿澈"))
         assertTrue(prompt.contains("性别：男"))
         assertTrue(prompt.contains("国家/地区：中国"))
         assertFalse(prompt.contains("secret@example.com"))
@@ -60,7 +60,7 @@ class RolePromptPromptBuilderTest {
         assertTrue(prompt.contains("用户昵称：小林"))
         assertTrue(prompt.contains("性别：女"))
         assertTrue(prompt.contains("国家/地区：日本"))
-        assertFalse(prompt.contains("怀梦"))
+        assertFalse(prompt.contains("阿澈"))
     }
 
     @Test
@@ -70,8 +70,23 @@ class RolePromptPromptBuilderTest {
             profile,
         )
         assertTrue(prompt.contains("我叫阿澈，是你的邻居。"))
-        assertFalse(prompt.contains("用户昵称：怀梦"))
+        assertFalse(prompt.contains("用户昵称：阿澈"))
         assertFalse(prompt.contains("国家/地区"))
+    }
+
+    @Test
+    fun blankNicknameIsOmittedFromProfileCognition() {
+        val prompt = buildSystemPrompt(session(), profile.copy(nickname = ""))
+        assertFalse(prompt.contains("用户昵称："))
+        assertTrue(prompt.contains("性别：男"))
+        assertTrue(prompt.contains("国家/地区：中国"))
+    }
+
+    @Test
+    fun freshInstallProfileHasNoPrefilledPersonalInfo() {
+        val fresh = UserProfile()
+        assertTrue(fresh.nickname.isEmpty())
+        assertTrue(fresh.email.isEmpty())
     }
 
     @Test

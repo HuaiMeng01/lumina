@@ -26,7 +26,6 @@ class UserProfileRepository(context: Context) {
             ?: UserProfile.DEFAULT_EMAIL
         val normalized = profile.copy(
             nickname = profile.nickname.trim()
-                .ifEmpty { UserProfile.DEFAULT_NICKNAME }
                 .take(UserProfile.MAX_NICKNAME_LENGTH),
             avatarPreset = profile.avatarPreset.coerceIn(0, UserProfile.PRESET_COUNT - 1),
             email = safeEmail,
@@ -53,7 +52,7 @@ class UserProfileRepository(context: Context) {
     private fun read(): UserProfile = UserProfile(
         nickname = prefs.getString(KEY_NICKNAME, null)
             ?.trim()
-            ?.takeIf { it.isNotEmpty() }
+            ?.take(UserProfile.MAX_NICKNAME_LENGTH)
             ?: UserProfile.DEFAULT_NICKNAME,
         avatarPreset = prefs.getInt(KEY_AVATAR_PRESET, 0)
             .coerceIn(0, UserProfile.PRESET_COUNT - 1),

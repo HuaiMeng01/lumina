@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lumina.chat.core.designsystem.component.GlassPage
@@ -43,8 +44,6 @@ import com.lumina.chat.core.util.formatSessionTime
 import com.lumina.chat.data.AppGraph
 import com.lumina.chat.data.model.ChatSession
 import com.lumina.chat.data.model.DEFAULT_SESSION_TITLE
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -52,6 +51,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Add
+import top.yukonga.miuix.kmp.icon.extended.Messages
 import top.yukonga.miuix.kmp.icon.extended.More
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -98,31 +98,42 @@ fun MessagesScreen(
             )
         },
     ) { padding ->
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxSize()
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(
-                start = LuminaTokens.Spacing.page,
-                end = LuminaTokens.Spacing.page,
-                top = padding.calculateTopPadding(),
-                bottom = padding.calculateBottomPadding() + LuminaTokens.Spacing.lg,
-            ),
-            verticalArrangement = Arrangement.spacedBy(LuminaTokens.Size.ListGap),
-        ) {
-            if (sessions.isEmpty()) {
-                item(key = "empty") {
-                    EmptyMessagesCard(onNewChat = openNewDialog)
-                }
+        if (sessions.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(
+                        start = LuminaTokens.Spacing.page,
+                        end = LuminaTokens.Spacing.page,
+                        top = padding.calculateTopPadding(),
+                        bottom = padding.calculateBottomPadding(),
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                EmptyMessagesState()
             }
-            items(items = sessions, key = { it.id }) { session ->
-                SessionCard(
-                    session = session,
-                    isGenerating = generating.containsKey(session.id),
-                    onClick = { onOpenSession(session.id) },
-                    onMoreClick = { menuTarget = session },
-                )
+        } else {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+                contentPadding = PaddingValues(
+                    start = LuminaTokens.Spacing.page,
+                    end = LuminaTokens.Spacing.page,
+                    top = padding.calculateTopPadding(),
+                    bottom = padding.calculateBottomPadding() + LuminaTokens.Spacing.lg,
+                ),
+                verticalArrangement = Arrangement.spacedBy(LuminaTokens.Size.ListGap),
+            ) {
+                items(items = sessions, key = { it.id }) { session ->
+                    SessionCard(
+                        session = session,
+                        isGenerating = generating.containsKey(session.id),
+                        onClick = { onOpenSession(session.id) },
+                        onMoreClick = { menuTarget = session },
+                    )
+                }
             }
         }
 
@@ -309,35 +320,38 @@ private fun SessionCard(
 }
 
 @Composable
-private fun EmptyMessagesCard(onNewChat: () -> Unit) {
-    val haptics = LocalLuminaHaptics.current
-    LuminaCard(
+private fun EmptyMessagesState() {
+    val colors = MiuixTheme.colorScheme
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        insideMargin = PaddingValues(LuminaTokens.Spacing.xxl),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        Box(
+            modifier = Modifier
+                .size(64.dp)
+                .clip(CircleShape)
+                .background(colors.surfaceContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = MiuixIcons.Messages,
+                contentDescription = null,
+                tint = colors.primary,
+                modifier = Modifier.size(28.dp),
+            )
+        }
+        Spacer(Modifier.height(LuminaTokens.Spacing.lg))
         Text(
             text = tr("还没有对话"),
-            style = MiuixTheme.textStyles.title3,
-            color = MiuixTheme.colorScheme.onSurface,
+            style = MiuixTheme.textStyles.title4,
+            color = colors.onSurface,
         )
         Spacer(Modifier.height(LuminaTokens.Spacing.sm))
         Text(
-            text = tr("点击下方按钮，开始第一段对话。"),
+            text = tr("点击右下角 + 开始新对话"),
             style = MiuixTheme.textStyles.body2,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            color = colors.onSurfaceVariantSummary,
+            textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(LuminaTokens.Spacing.lg))
-        Button(
-            onClick = {
-                haptics.click()
-                onNewChat()
-            },
-            colors = ButtonDefaults.buttonColorsPrimary(),
-        ) {
-            Text(
-                text = tr("开始新对话"),
-                style = MiuixTheme.textStyles.button,
-            )
-        }
     }
 }

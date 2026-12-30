@@ -596,7 +596,7 @@ private fun ProfileRow(
     onClick: () -> Unit,
 ) {
     LuminaListRow(
-        title = profile.nickname,
+        title = profile.nickname.ifBlank { tr("未设置") },
         subtitle = tr("账号、头像与个人资料"),
         leading = {
             LuminaAvatar(

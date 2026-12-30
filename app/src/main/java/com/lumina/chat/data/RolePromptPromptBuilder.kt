@@ -170,12 +170,16 @@ private fun buildRolePrompt(session: ChatSession?, profile: UserProfile, english
     val cognition = if (sample.useProfileCognition) {
         buildString {
             if (english) {
-                append("User nickname: ").append(profile.nickname)
-                append("\nGender: ").append(profile.gender)
+                if (profile.nickname.isNotBlank()) {
+                    append("User nickname: ").append(profile.nickname).append('\n')
+                }
+                append("Gender: ").append(profile.gender)
                 append("\nCountry/Region: ").append(profile.country)
             } else {
-                append("用户昵称：").append(profile.nickname)
-                append("\n性别：").append(profile.gender)
+                if (profile.nickname.isNotBlank()) {
+                    append("用户昵称：").append(profile.nickname).append('\n')
+                }
+                append("性别：").append(profile.gender)
                 append("\n国家/地区：").append(profile.country)
             }
         }

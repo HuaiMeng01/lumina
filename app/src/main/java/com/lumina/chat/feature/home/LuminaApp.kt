@@ -2,6 +2,7 @@ package com.lumina.chat.feature.home
 
 import com.lumina.chat.core.navigation.label
 import android.app.Activity
+import android.graphics.drawable.ColorDrawable
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -39,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -53,6 +56,7 @@ import com.lumina.chat.data.AppShortcuts
 import com.lumina.chat.data.model.DEFAULT_SESSION_TITLE
 import com.lumina.chat.feature.chat.ChatScreen
 import com.lumina.chat.feature.messages.MessagesScreen
+import com.lumina.chat.feature.onboarding.OnboardingFlow
 import com.lumina.chat.feature.settings.AppDetailScreen
 import com.lumina.chat.feature.settings.ChatSettingsScreen
 import com.lumina.chat.feature.settings.LiveNotificationScreen
@@ -119,17 +123,33 @@ fun LuminaApp(
         val repository = AppGraph.appearanceRepository
         AppThemeState(repository.current, repository::update)
     }
+    val onboardingCompleted by AppGraph.onboardingRepository.completed.collectAsState()
 
     LuminaTheme(state = themeState) {
-        // 应用内主题可以先于系统切换，系统栏图标明暗必须跟着应用配色走
+        // 应用内主题可以先于系统切换，系统栏图标与窗口底色必须跟着应用配色走
         val view = LocalView.current
         val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+        val surfaceColor = MiuixTheme.colorScheme.surface
         SideEffect {
             val window = (view.context as? Activity)?.window ?: return@SideEffect
+            // 手动深色而系统仍为浅色时，Activity 的 windowBackground 仍是浅色；
+            // 换页淡入淡出 / 预测性返回缩放时会透出白底，这里同步成当前主题底色
+            window.setBackgroundDrawable(ColorDrawable(surfaceColor.toArgb()))
             WindowCompat.getInsetsController(window, view).apply {
                 isAppearanceLightStatusBars = !isDark
                 isAppearanceLightNavigationBars = !isDark
             }
+        }
+
+        if (!onboardingCompleted) {
+            OnboardingFlow(
+                themeState = themeState,
+                onFinished = {
+                    AppGraph.onboardingRepository.complete()
+                    AppGraph.updateManager.autoCheck()
+                },
+            )
+            return@LuminaTheme
         }
 
         val messagesBackdrop = rememberLayerBackdrop()
@@ -285,10 +305,12 @@ fun LuminaApp(
         }
 
         Scaffold(
-            containerColor = Color.Transparent,
+            containerColor = MiuixTheme.colorScheme.surface,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
         ) { _ ->
-            Box(modifier = Modifier.fillMaxSize()) {
+            // 页面转场期间新旧两页都会短暂半透明；根布局必须铺一层不透明主题底色，
+            // 否则会露出 Activity 窗口底色（应用内深色 + 系统浅色时就是白闪）
+            Box(modifier = Modifier.fillMaxSize().background(MiuixTheme.colorScheme.surface)) {
                 val previewDestination = backPreview
                 if (previewDestination != null) {
                     // 上一页预览：随返回进度从略微缩小 / 半透明恢复到全尺寸
@@ -513,7 +535,11 @@ fun LuminaApp(
                         settingsBackdrop
                     }
                 }
-                UpdateDialogHost(backdrop = updateBackdrop)
+                UpdateDialogHost(
+                    backdrop = updateBackdrop,
+                    suppressDownloadDialog = destination is AppDestination.SettingsSub &&
+                        destination.page == SettingsPage.Update,
+                )
             }
         }
     }

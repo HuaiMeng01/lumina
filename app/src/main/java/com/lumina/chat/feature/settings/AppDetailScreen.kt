@@ -61,7 +61,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.ChevronForward
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-private const val LUMINA_GITHUB_URL = "https://github.com/HuaiMeng01?tab=repositories"
+private const val LUMINA_GITHUB_URL = "https://github.com/HuaiMeng01/lumina"
 private const val LUMINA_GITEE_URL = "https://gitee.com/huaimenga/lumina"
 
 private data class AcknowledgementsItem(

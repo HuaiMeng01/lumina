@@ -163,7 +163,10 @@ fun ProfileScreen(
                         activeDialog = ProfileDialog.NICKNAME
                     },
                     endActions = {
-                        RowValue(text = profile.nickname, showChevron = true)
+                        RowValue(
+                            text = profile.nickname.ifBlank { tr("未设置") },
+                            showChevron = true,
+                        )
                     },
                 )
             }
@@ -184,7 +187,10 @@ fun ProfileScreen(
                         activeDialog = ProfileDialog.EMAIL
                     },
                     endActions = {
-                        RowValue(text = profile.email, showChevron = true)
+                        RowValue(
+                            text = profile.email.ifBlank { tr("未设置") },
+                            showChevron = true,
+                        )
                     },
                 )
                 BasicComponent(

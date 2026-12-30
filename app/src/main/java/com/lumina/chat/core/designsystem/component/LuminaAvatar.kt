@@ -60,7 +60,7 @@ fun LuminaAvatar(
     if (bitmap != null) {
         Image(
             bitmap = bitmap.asImageBitmap(),
-            contentDescription = tr("%1\$s 的头像", nickname),
+            contentDescription = if (nickname.isBlank()) tr("头像") else tr("%1\$s 的头像", nickname),
             contentScale = ContentScale.Crop,
             modifier = modifier
                 .size(size)

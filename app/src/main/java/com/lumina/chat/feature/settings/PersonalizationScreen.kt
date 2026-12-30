@@ -13,7 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.lumina.chat.core.designsystem.component.GlassPage
 import com.lumina.chat.core.designsystem.component.LuminaCard
@@ -33,9 +32,7 @@ import com.lumina.chat.core.i18n.AppLanguage
 import com.lumina.chat.core.i18n.tr
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
  * 应用个性化（二级页）：按「外观 / 材质与色彩 / 交互」分区。
@@ -144,15 +141,6 @@ fun PersonalizationScreen(
                                 modifier = Modifier.weight(1f),
                             )
                         }
-                    }
-                    if (themeState.autoDarkMode) {
-                        Text(
-                            text = if (systemDark) tr("跟随系统：深色") else tr("跟随系统：浅色"),
-                            style = MiuixTheme.textStyles.footnote2,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
                     }
                 }
             }

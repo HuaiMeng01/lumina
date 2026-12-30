@@ -371,7 +371,12 @@ private fun RolePromptEditorScreen(
                         Spacer(Modifier.height(LuminaTokens.Spacing.sm))
                         if (useProfile) {
                             Text(
-                                text = tr("将使用：%1\$s · %2\$s · %3\$s", profile.nickname, tr(profile.gender), tr(profile.country)),
+                                text = tr(
+                                    "将使用：%1\$s · %2\$s · %3\$s",
+                                    profile.nickname.ifBlank { tr("未设置") },
+                                    tr(profile.gender),
+                                    tr(profile.country),
+                                ),
                                 style = MiuixTheme.textStyles.body2,
                                 color = MiuixTheme.colorScheme.primary,
                                 modifier = Modifier.padding(horizontal = 4.dp),

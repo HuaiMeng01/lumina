@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,8 +72,9 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.abs
 
 /**
- * 更新页：版本概览卡 + 最新更新日志 + 底部玻璃「检查更新」按钮。
- * 点击版本卡或「更新日志」后，内容区以卡片翻面动画切换到完整更新日志。
+ * 更新页：版本概览卡 + 历史版本列表 + 底部玻璃「检查更新」按钮。
+ * 点击顶部版本卡以竖向翻面动画进入当前版本（已是最新 / 待更新）的更新日志；
+ * 点击历史版本卡进入全部更新日志并定位到对应版本。
  */
 @Composable
 fun UpdateScreen(
@@ -90,12 +92,14 @@ fun UpdateScreen(
     val haptics = LocalLuminaHaptics.current
 
     var showChangelog by rememberSaveable { mutableStateOf(false) }
+    var showAllLogs by rememberSaveable { mutableStateOf(false) }
+    var logVersion by rememberSaveable { mutableStateOf<String?>(null) }
     val rotation = remember { Animatable(0f) }
     var flipping by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    val flipTo: (Boolean) -> Unit = { target ->
-        if (target != showChangelog && !flipping) {
+    val flipTo: (() -> Unit) -> Unit = { changeContent ->
+        if (!flipping) {
             flipping = true
             haptics.click()
             scope.launch {
@@ -103,7 +107,7 @@ fun UpdateScreen(
                     targetValue = 88f,
                     animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
                 )
-                showChangelog = target
+                changeContent()
                 rotation.snapTo(-88f)
                 rotation.animateTo(
                     targetValue = 0f,
@@ -119,13 +123,21 @@ fun UpdateScreen(
     }
 
     BackHandler(enabled = showChangelog) {
-        flipTo(false)
+        flipTo {
+            showChangelog = false
+            showAllLogs = false
+        }
     }
 
     val busy = state is UpdateState.Checking || state is UpdateState.Downloading
-    val buttonText = when (state) {
+    val downloadProgress = (state as? UpdateState.Downloading)?.progress?.coerceIn(0f, 1f)
+    val buttonText = when (val current = state) {
         UpdateState.Checking -> tr("正在检查")
-        is UpdateState.Downloading -> tr("正在下载")
+        is UpdateState.Downloading -> if (current.progress >= 0f) {
+            tr("下载中 %1\$d%%", (current.progress.coerceIn(0f, 1f) * 100).toInt())
+        } else {
+            tr("下载中")
+        }
         is UpdateState.Ready -> tr("安装更新")
         else -> tr("检查更新")
     }
@@ -136,16 +148,33 @@ fun UpdateScreen(
         is UpdateState.Ready -> current.info
         else -> releases.firstOrNull()
     }
+    val historyReleases = remember(releases, activeRelease?.versionName) {
+        releases.filter { it.versionName != activeRelease?.versionName }
+    }
+    val singleRelease = logVersion?.let { version ->
+        releases.firstOrNull { it.versionName == version }
+    } ?: activeRelease
 
     GlassPage(
-        title = if (showChangelog) tr("更新日志") else tr("更新"),
+        title = when {
+            !showChangelog -> tr("更新")
+            showAllLogs -> tr("全部更新日志")
+            else -> tr("更新日志")
+        },
         subtitle = "",
         backdrop = backdrop,
         scrollBehavior = scrollBehavior,
         isContentScrolled = activeListState.canScrollBackward,
         reserveBottomNav = false,
         onBack = {
-            if (showChangelog) flipTo(false) else onBack()
+            if (showChangelog) {
+                flipTo {
+                    showChangelog = false
+                    showAllLogs = false
+                }
+            } else {
+                onBack()
+            }
         },
         bottomBar = if (showChangelog) {
             null
@@ -161,6 +190,7 @@ fun UpdateScreen(
                         onClick = manager::onManualCheckClicked,
                         backdrop = backdrop,
                         enabled = !busy,
+                        progress = downloadProgress,
                     )
                 }
             }
@@ -170,7 +200,7 @@ fun UpdateScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    rotationY = rotation.value
+                    rotationX = rotation.value
                     cameraDistance = 16f * localDensity.density
                     transformOrigin = TransformOrigin.Center
                     alpha = (1f - abs(rotation.value) / 140f).coerceIn(0.55f, 1f)
@@ -180,9 +210,10 @@ fun UpdateScreen(
                 UpdateLogContent(
                     padding = padding,
                     listState = logListState,
-                    releases = releases,
+                    releases = if (showAllLogs) releases else listOfNotNull(singleRelease),
                     loading = loading,
                     scrollBehavior = scrollBehavior,
+                    targetVersion = if (showAllLogs) logVersion else null,
                 )
             } else {
                 UpdateHomeContent(
@@ -190,9 +221,23 @@ fun UpdateScreen(
                     listState = homeListState,
                     state = state,
                     activeRelease = activeRelease,
+                    historyReleases = historyReleases,
                     loading = loading,
                     scrollBehavior = scrollBehavior,
-                    onOpenChangelog = { flipTo(true) },
+                    onOpenFeaturedLog = {
+                        flipTo {
+                            logVersion = activeRelease?.versionName
+                            showAllLogs = false
+                            showChangelog = true
+                        }
+                    },
+                    onOpenHistoryLog = { release ->
+                        flipTo {
+                            logVersion = release.versionName
+                            showAllLogs = true
+                            showChangelog = true
+                        }
+                    },
                 )
             }
         }
@@ -205,10 +250,18 @@ private fun UpdateHomeContent(
     listState: LazyListState,
     state: UpdateState,
     activeRelease: AppUpdateInfo?,
+    historyReleases: List<AppUpdateInfo>,
     loading: Boolean,
     scrollBehavior: top.yukonga.miuix.kmp.basic.ScrollBehavior,
-    onOpenChangelog: () -> Unit,
+    onOpenFeaturedLog: () -> Unit,
+    onOpenHistoryLog: (AppUpdateInfo) -> Unit,
 ) {
+    LaunchedEffect(Unit) {
+        listState.scrollToItem(0)
+        withFrameNanos { }
+        scrollBehavior.state.heightOffset = 0f
+    }
+
     LazyColumn(
         state = listState,
         modifier = Modifier
@@ -228,26 +281,38 @@ private fun UpdateHomeContent(
                 state = state,
                 release = activeRelease,
                 loading = loading,
-                onClick = onOpenChangelog,
+                onClick = onOpenFeaturedLog,
             )
         }
-        item(key = "changelog_preview") {
-            if (activeRelease != null) {
-                ReleaseCard(
-                    release = activeRelease,
-                    onClick = onOpenChangelog,
-                )
-            } else {
-                LuminaCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    insideMargin = PaddingValues(LuminaTokens.Spacing.xl),
-                ) {
-                    Text(
-                        text = if (loading) tr("正在获取更新日志…") else tr("暂无更新日志"),
-                        style = MiuixTheme.textStyles.body2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    )
+        if (historyReleases.isEmpty()) {
+            if (activeRelease == null) {
+                item(key = "empty") {
+                    LuminaCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        insideMargin = PaddingValues(LuminaTokens.Spacing.xl),
+                    ) {
+                        Text(
+                            text = if (loading) tr("正在获取更新日志…") else tr("暂无更新日志"),
+                            style = MiuixTheme.textStyles.body2,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        )
+                    }
                 }
+            }
+        } else {
+            item(key = "history_header") {
+                Text(
+                    text = tr("历史版本"),
+                    style = MiuixTheme.textStyles.title4,
+                    color = MiuixTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(top = LuminaTokens.Spacing.sm),
+                )
+            }
+            items(historyReleases, key = { "history-${it.versionName}" }) { release ->
+                ReleaseCard(
+                    release = release,
+                    onClick = { onOpenHistoryLog(release) },
+                )
             }
         }
     }
@@ -260,7 +325,24 @@ private fun UpdateLogContent(
     releases: List<AppUpdateInfo>,
     loading: Boolean,
     scrollBehavior: top.yukonga.miuix.kmp.basic.ScrollBehavior,
+    targetVersion: String? = null,
 ) {
+    LaunchedEffect(releases, targetVersion) {
+        val index = targetVersion?.let { version ->
+            releases.indexOfFirst { it.versionName == version }
+        } ?: 0
+        if (releases.isNotEmpty() && index in releases.indices) {
+            listState.scrollToItem(index)
+            // 程序化滚动不经过 nestedScroll，顶栏不会自动收起；这里同步顶栏折叠状态
+            withFrameNanos { }
+            scrollBehavior.state.heightOffset = if (index > 0) {
+                scrollBehavior.state.heightOffsetLimit
+            } else {
+                0f
+            }
+        }
+    }
+
     LazyColumn(
         state = listState,
         modifier = Modifier
@@ -566,11 +648,7 @@ private fun statusLabel(state: UpdateState, loading: Boolean): String = when (st
     }
     UpdateState.Checking -> tr("正在检查")
     is UpdateState.Available -> tr("发现新版本")
-    is UpdateState.Downloading -> if (state.progress >= 0f) {
-        tr("下载中 %1\$d%%", (state.progress.coerceIn(0f, 1f) * 100).toInt())
-    } else {
-        tr("下载中")
-    }
+    is UpdateState.Downloading -> tr("发现新版本")
     is UpdateState.Ready -> tr("更新已下载")
     UpdateState.UpToDate -> if (BuildConfig.DEBUG) tr("开发版本") else tr("已是最新")
     is UpdateState.Failed -> tr("检查失败")

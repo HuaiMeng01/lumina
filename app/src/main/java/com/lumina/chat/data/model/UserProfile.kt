@@ -16,9 +16,10 @@ data class UserProfile(
     val country: String = DEFAULT_COUNTRY,
 ) {
     companion object {
-        const val DEFAULT_NICKNAME = "怀梦"
-        const val DEFAULT_EMAIL = "lumina@example.com"
-        const val DEFAULT_GENDER = "男"
+        // 全新安装不预填任何个人信息；空串由界面显示为「未设置」。
+        const val DEFAULT_NICKNAME = ""
+        const val DEFAULT_EMAIL = ""
+        const val DEFAULT_GENDER = "保密"
         const val DEFAULT_COUNTRY = "中国"
         const val MAX_NICKNAME_LENGTH = 16
         const val MAX_EMAIL_LENGTH = 64

@@ -21,7 +21,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppGraph.init(applicationContext)
-        AppGraph.updateManager.autoCheck()
+        if (AppGraph.onboardingRepository.isCompleted) {
+            AppGraph.updateManager.autoCheck()
+        }
         pendingSessionId.value = intent.openSessionId()
         // 重建（旋转等）时不重复触发「新建对话」，避免重复创建会话
         if (savedInstanceState == null) {

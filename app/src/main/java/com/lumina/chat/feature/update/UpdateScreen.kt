@@ -257,10 +257,14 @@ private fun UpdateHomeContent(
     onOpenFeaturedLog: () -> Unit,
     onOpenHistoryLog: (AppUpdateInfo) -> Unit,
 ) {
+    // 返回更新页时恢复顶栏折叠状态，不重置列表滚动位置
     LaunchedEffect(Unit) {
-        listState.scrollToItem(0)
         withFrameNanos { }
-        scrollBehavior.state.heightOffset = 0f
+        scrollBehavior.state.heightOffset = if (listState.canScrollBackward) {
+            scrollBehavior.state.heightOffsetLimit
+        } else {
+            0f
+        }
     }
 
     LazyColumn(
@@ -328,11 +332,15 @@ private fun UpdateLogContent(
     scrollBehavior: top.yukonga.miuix.kmp.basic.ScrollBehavior,
     targetVersion: String? = null,
 ) {
+    // 每次进入日志页只定位一次；后台刷新版本列表时不再把用户拉回目标版本
+    var positioned by remember(targetVersion) { mutableStateOf(false) }
     LaunchedEffect(releases, targetVersion) {
-        val index = targetVersion?.let { version ->
+        if (positioned || releases.isEmpty()) return@LaunchedEffect
+        val resolved = targetVersion?.let { version ->
             releases.indexOfFirst { it.versionName == version }
-        } ?: 0
-        if (releases.isNotEmpty() && index in releases.indices) {
+        }
+        val index = if (resolved != null && resolved >= 0) resolved else 0
+        if (index in releases.indices) {
             listState.scrollToItem(index)
             // 程序化滚动不经过 nestedScroll，顶栏不会自动收起；这里同步顶栏折叠状态
             withFrameNanos { }
@@ -341,6 +349,7 @@ private fun UpdateLogContent(
             } else {
                 0f
             }
+            positioned = true
         }
     }
 

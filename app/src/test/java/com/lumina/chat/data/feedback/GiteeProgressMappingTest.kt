@@ -36,12 +36,22 @@ class GiteeProgressMappingTest {
 
     @Test
     fun resolveStatusFollowsLabelPriority() {
-        assertEquals(ProgressStatus.Released, GiteeProgressMapping.resolveStatus(listOf("已发布"), closed = false))
-        assertEquals(ProgressStatus.PendingRelease, GiteeProgressMapping.resolveStatus(listOf("待发版"), closed = false))
-        assertEquals(ProgressStatus.InProgress, GiteeProgressMapping.resolveStatus(listOf("开发中"), closed = false))
-        assertEquals(ProgressStatus.Accepted, GiteeProgressMapping.resolveStatus(listOf("已确认"), closed = false))
-        assertEquals(ProgressStatus.Released, GiteeProgressMapping.resolveStatus(emptyList(), closed = true))
-        assertEquals(ProgressStatus.Pending, GiteeProgressMapping.resolveStatus(emptyList(), closed = false))
+        assertEquals(ProgressStatus.Released, GiteeProgressMapping.resolveStatus(listOf("已发布"), state = "open"))
+        assertEquals(ProgressStatus.PendingRelease, GiteeProgressMapping.resolveStatus(listOf("待发版"), state = "open"))
+        assertEquals(ProgressStatus.InProgress, GiteeProgressMapping.resolveStatus(listOf("开发中"), state = "open"))
+        assertEquals(ProgressStatus.Accepted, GiteeProgressMapping.resolveStatus(listOf("已确认"), state = "open"))
+        // 标签优先于 Gitee 自带状态
+        assertEquals(ProgressStatus.PendingRelease, GiteeProgressMapping.resolveStatus(listOf("待发版"), state = "closed"))
+    }
+
+    @Test
+    fun resolveStatusReadsGiteeStateWhenNoLabels() {
+        assertEquals(ProgressStatus.Pending, GiteeProgressMapping.resolveStatus(emptyList(), state = "open"))
+        assertEquals(ProgressStatus.InProgress, GiteeProgressMapping.resolveStatus(emptyList(), state = "progressing"))
+        assertEquals(ProgressStatus.Released, GiteeProgressMapping.resolveStatus(emptyList(), state = "closed"))
+        assertEquals(ProgressStatus.Rejected, GiteeProgressMapping.resolveStatus(emptyList(), state = "rejected"))
+        assertEquals(ProgressStatus.InProgress, GiteeProgressMapping.resolveStatus(emptyList(), state = "Progressing"))
+        assertEquals(ProgressStatus.Pending, GiteeProgressMapping.resolveStatus(emptyList(), state = ""))
     }
 
     @Test

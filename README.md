@@ -369,7 +369,7 @@ object AppGraph {
 - 仅支持文本与图片对话、OpenAI 兼容 Chat Completions（不含语音、reasoning 展示）；发图依赖主模型或单独配置的视图模型支持 `image_url`，不支持图片的模型请到「模型服务」关闭「沿用主模型」单独指定。MCP 第一版只支持 Streamable HTTP（不支持 stdio、旧版 HTTP+SSE、Resources/Prompts/Sampling 与 OAuth 浏览器授权）；模型服务商需支持 OpenAI `tools/tool_calls` 协议，且加密后的 MCP 鉴权头在卸载重装或清除应用数据后无法恢复。
 - 会话与设置存本地 JSON / SharedPreferences，无云同步；删除应用数据会同时清空会话与 Keystore 密钥（密文将不可恢复，需重新填写 API Key）。
 - 外观与交互设置（主题 / 自动深色 / 高级材质 / 材质风格 / 动态取色 / 预测性返回 / 触感反馈）已通过 `AppearanceRepository` 持久化，个人资料（昵称、头像、邮箱、性别、国家）亦已持久化。
-- Debug 与 Release 均可构建；Release 未开启混淆（`isMinifyEnabled = false`），签名由本地 `keystore.properties` 提供。Manifest 已开启 `usesCleartextTraffic="true"` 以支持局域网明文 MCP，HTTPS 仍正常可用。
+- Debug 与 Release 均可构建；Release 未开启混淆（`isMinifyEnabled = false`），签名由本地 `keystore.properties` 提供。Manifest 已开启 `usesCleartextTraffic="true"` 以支持局域网明文 MCP，HTTPS 仍正常可用；应用内更新只接受 `https://gitee.com` 的安装包，并在安装前校验包名与签名证书。
 
 ---
 

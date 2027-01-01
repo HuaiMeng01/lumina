@@ -851,6 +851,7 @@ object AppText {
         "开发中" to "In progress",
         "待发版" to "Ready for release",
         "已发布" to "Released",
+        "已拒绝" to "Rejected",
         "官方回复" to "Official reply",
         "刷新" to "Refresh",
         "刷新中…" to "Refreshing…",

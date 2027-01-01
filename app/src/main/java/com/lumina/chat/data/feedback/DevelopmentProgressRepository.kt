@@ -31,6 +31,7 @@ enum class ProgressStatus(val label: String, val step: Int) {
     InProgress("开发中", 3),
     PendingRelease("待发版", 4),
     Released("已发布", 5),
+    Rejected("已拒绝", 0),
 }
 
 data class DevelopmentProgressItem(
@@ -75,15 +76,23 @@ object GiteeProgressMapping {
         }
     }
 
-    fun resolveStatus(labels: List<String>, closed: Boolean): ProgressStatus {
+    /**
+     * 状态优先看标签（官方会用它细化「已确认 / 待发版」等中间态），
+     * 标签没有再读 Gitee 自带的 Issue 状态：open / progressing / closed / rejected。
+     */
+    fun resolveStatus(labels: List<String>, state: String): ProgressStatus {
         val text = labels.joinToString(" ").lowercase()
         return when {
             releasedKeys.any { text.contains(it) } -> ProgressStatus.Released
             pendingReleaseKeys.any { text.contains(it) } -> ProgressStatus.PendingRelease
             inProgressKeys.any { text.contains(it) } -> ProgressStatus.InProgress
             acceptedKeys.any { text.contains(it) } -> ProgressStatus.Accepted
-            closed -> ProgressStatus.Released
-            else -> ProgressStatus.Pending
+            else -> when (state.trim().lowercase()) {
+                "closed" -> ProgressStatus.Released
+                "progressing" -> ProgressStatus.InProgress
+                "rejected" -> ProgressStatus.Rejected
+                else -> ProgressStatus.Pending
+            }
         }
     }
 
@@ -139,7 +148,7 @@ object GiteeIssueParser {
                         category = GiteeProgressMapping.classify(labels, issueType, title),
                         status = GiteeProgressMapping.resolveStatus(
                             labels = labels,
-                            closed = state.equals("closed", ignoreCase = true),
+                            state = state,
                         ),
                         officialReply = null,
                         htmlUrl = obj.optString("html_url").ifBlank {

@@ -320,7 +320,7 @@ private fun DevelopmentProgressCard(item: DevelopmentProgressItem) {
                 Text(
                     text = tr(item.status.label),
                     style = MiuixTheme.textStyles.footnote2,
-                    color = if (item.status == ProgressStatus.Pending) {
+                    color = if (item.status == ProgressStatus.Pending || item.status == ProgressStatus.Rejected) {
                         MiuixTheme.colorScheme.onSurfaceVariantSummary
                     } else {
                         primary

@@ -3,6 +3,7 @@ package com.lumina.chat.data.update
 import com.lumina.chat.core.i18n.trAnywhere
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.core.content.FileProvider
@@ -17,12 +18,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.IOException
+import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
 /**
@@ -223,8 +226,7 @@ class UpdateManager(context: Context) {
         scope.launch {
             try {
                 val apk = downloadApk(info)
-                val archiveInfo = appContext.packageManager.getPackageArchiveInfo(apk.absolutePath, 0)
-                if (archiveInfo == null || archiveInfo.packageName != BuildConfig.APPLICATION_ID) {
+                if (!isTrustedUpdateApk(apk)) {
                     apk.delete()
                     throw IOException("invalid apk")
                 }
@@ -279,6 +281,22 @@ class UpdateManager(context: Context) {
     private fun reportFailure(message: String) {
         _state.value = UpdateState.Failed(message)
         _promptVisible.value = true
+    }
+
+    /** 安装包必须包名一致，且签名证书与应用当前签名完全一致，防止被替换的安装包诱导覆盖安装 */
+    private fun isTrustedUpdateApk(apk: File): Boolean {
+        val pm = appContext.packageManager
+        val archiveInfo = pm.getPackageArchiveInfo(apk.absolutePath, PackageManager.GET_SIGNING_CERTIFICATES)
+            ?: return false
+        if (archiveInfo.packageName != BuildConfig.APPLICATION_ID) return false
+        val currentSigners = runCatching {
+            pm.getPackageInfo(appContext.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+                .signingInfo?.apkContentsSigners
+        }.getOrNull()
+        val archiveSigners = archiveInfo.signingInfo?.apkContentsSigners
+        val currentDigests = sha256Digests(currentSigners?.map { it.toByteArray() }.orEmpty())
+        val archiveDigests = sha256Digests(archiveSigners?.map { it.toByteArray() }.orEmpty())
+        return currentDigests.isNotEmpty() && currentDigests == archiveDigests
     }
 
     private fun applyReleases(raw: List<AppUpdateInfo>) {
@@ -443,7 +461,8 @@ class UpdateManager(context: Context) {
     }
 
     private suspend fun downloadApk(info: AppUpdateInfo): File = withContext(Dispatchers.IO) {
-        val url = info.apkUrl ?: throw IOException("missing apk url")
+        // 下载前再次校验地址：缓存里恢复的旧记录同样不可信任
+        val url = resolveSecureApkUrl(info.apkUrl) ?: throw IOException("invalid apk url")
         val dir = File(appContext.cacheDir, "updates").apply { mkdirs() }
         val safeVersion = info.versionName.replace(Regex("[^A-Za-z0-9._-]"), "_")
         val target = File(dir, "Lumina-$safeVersion.apk")
@@ -456,6 +475,7 @@ class UpdateManager(context: Context) {
             .build()
         try {
             client.newCall(request).execute().use { response ->
+                if (!response.request.url.isHttps) throw IOException("insecure redirect")
                 if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
                 val body = response.body ?: throw IOException("empty body")
                 val totalBytes = body.contentLength().takeIf { it > 0 } ?: info.apkSizeBytes ?: -1L
@@ -501,11 +521,7 @@ class UpdateManager(context: Context) {
             if (!name.endsWith(".apk", ignoreCase = true)) continue
             val rawUrl = asset.optString("browser_download_url").trim()
             if (rawUrl.isBlank()) continue
-            val url = when {
-                rawUrl.startsWith("http://") || rawUrl.startsWith("https://") -> rawUrl
-                rawUrl.startsWith("/") -> "https://gitee.com$rawUrl"
-                else -> rawUrl
-            }
+            val url = resolveSecureApkUrl(rawUrl) ?: continue
             val size = asset.optLong("size").takeIf { it > 0L }
             return ApkAsset(downloadUrl = url, sizeBytes = size)
         }
@@ -586,6 +602,40 @@ internal fun mergeChangelogs(stableChangelog: String, betaChangelogs: List<Strin
     return lines.joinToString("\n")
 }
 
+private val TRUSTED_APK_HOSTS = setOf("gitee.com")
+
+/**
+ * 校验并规范化更新包下载地址：
+ * - 只接受 HTTPS，拒绝 http://（含 //host 协议相对写法）；
+ * - 主机必须是 Gitee 官方域名，拒绝任意第三方地址；
+ * - 相对路径按发布页约定补全为 https://gitee.com/...。
+ * 不合格返回 null。
+ */
+internal fun resolveSecureApkUrl(rawUrl: String?): String? {
+    val trimmed = rawUrl?.trim().orEmpty()
+    if (trimmed.isEmpty()) return null
+    val candidate = when {
+        trimmed.startsWith("http://", ignoreCase = true) || trimmed.startsWith("https://", ignoreCase = true) -> trimmed
+        trimmed.startsWith("//") -> "https:$trimmed"
+        trimmed.startsWith("/") -> "https://gitee.com$trimmed"
+        else -> return null
+    }
+    val parsed = candidate.toHttpUrlOrNull() ?: return null
+    if (!parsed.isHttps) return null
+    if (parsed.host.lowercase() !in TRUSTED_APK_HOSTS) return null
+    return parsed.toString()
+}
+
+/** 计算签名证书的 SHA-256 摘要集合（小写十六进制），用于比对安装包签名是否与应用当前签名一致 */
+internal fun sha256Digests(rawSignatures: List<ByteArray>): Set<String> {
+    if (rawSignatures.isEmpty()) return emptySet()
+    val digest = MessageDigest.getInstance("SHA-256")
+    return rawSignatures.map { signature ->
+        digest.reset()
+        digest.digest(signature).joinToString("") { byte -> "%02x".format(byte) }
+    }.toSet()
+}
+
 /**
  * 解析 Gitee 发布页 HTML 中的版本列表（API 限流时的兜底）。
  * 只依赖发布页的稳定结构：release-tag-item / textarea.content / releases/download 下的 APK 链接。
@@ -620,11 +670,12 @@ internal fun parseReleasesHtml(html: String): List<AppUpdateInfo> {
             ).find(block)?.groupValues?.get(1)
             val apkUrl = rawHref?.let { href ->
                 val decoded = decodeHtmlEntities(href).trim()
-                when {
+                val candidate = when {
                     decoded.startsWith("http://") || decoded.startsWith("https://") -> decoded
                     decoded.startsWith("/") -> "https://gitee.com$decoded"
                     else -> "https://gitee.com/$decoded"
                 }
+                resolveSecureApkUrl(candidate)
             }
             add(
                 AppUpdateInfo(

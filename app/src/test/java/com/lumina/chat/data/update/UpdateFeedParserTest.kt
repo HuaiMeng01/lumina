@@ -1,6 +1,7 @@
 package com.lumina.chat.data.update
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -103,6 +104,64 @@ class UpdateFeedParserTest {
         assertEquals(
             "- 修复 A\n- 修复 B",
             mergeChangelogs("- 修复 A", listOf("- 修复 A\n- 修复 B")),
+        )
+    }
+
+    @Test
+    fun resolveSecureApkUrlOnlyAcceptsHttpsGiteeHosts() {
+        assertEquals(
+            "https://gitee.com/huaimenga/lumina/releases/download/v1.2.0/app-release.apk",
+            resolveSecureApkUrl("https://gitee.com/huaimenga/lumina/releases/download/v1.2.0/app-release.apk"),
+        )
+        assertEquals(
+            "https://gitee.com/huaimenga/lumina/releases/download/v1.2.0/app-release.apk",
+            resolveSecureApkUrl("/huaimenga/lumina/releases/download/v1.2.0/app-release.apk"),
+        )
+        assertEquals(
+            "https://gitee.com/huaimenga/lumina/releases/download/v1.2.0/app-release.apk",
+            resolveSecureApkUrl("//gitee.com/huaimenga/lumina/releases/download/v1.2.0/app-release.apk"),
+        )
+        // 明文 HTTP、第三方域名、伪装域名一律拒绝
+        assertNull(resolveSecureApkUrl("http://gitee.com/huaimenga/lumina/releases/download/v1.2.0/app-release.apk"))
+        assertNull(resolveSecureApkUrl("https://evil.example.com/app-release.apk"))
+        assertNull(resolveSecureApkUrl("https://gitee.com.evil.example.com/app-release.apk"))
+        assertNull(resolveSecureApkUrl("ftp://gitee.com/app-release.apk"))
+        assertNull(resolveSecureApkUrl("   "))
+        assertNull(resolveSecureApkUrl(null))
+    }
+
+    @Test
+    fun parsesReleasesHtmlRejectsPlainHttpAndForeignApkLinks() {
+        val html = """
+            <div class='release-tag-item' data-tag='v1.2.0'>
+              <textarea class='content'>修复</textarea>
+              <a href="http://gitee.com/huaimenga/lumina/releases/download/v1.2.0/app-release.apk">apk</a>
+            </div>
+            <div class='release-tag-item' data-tag='v1.1.9'>
+              <textarea class='content'>修复</textarea>
+              <a href="https://evil.example.com/huaimenga/lumina/releases/download/v1.1.9/app-release.apk">apk</a>
+            </div>
+        """.trimIndent()
+
+        val releases = parseReleasesHtml(html)
+
+        assertEquals(2, releases.size)
+        assertNull(releases[0].apkUrl)
+        assertNull(releases[1].apkUrl)
+    }
+
+    @Test
+    fun sha256DigestsMatchForSameCertificate() {
+        val a = byteArrayOf(1, 2, 3, 4)
+        val b = byteArrayOf(1, 2, 3, 4)
+        val other = byteArrayOf(9, 9, 9, 9)
+        assertEquals(sha256Digests(listOf(a)), sha256Digests(listOf(b)))
+        assertTrue(sha256Digests(listOf(a)) != sha256Digests(listOf(other)))
+        assertTrue(sha256Digests(emptyList()).isEmpty())
+        // SHA-256(0x01 0x02 0x03 0x04) 的已知值，防止实现细节回归
+        assertEquals(
+            setOf("9f64a747e1b97f131fabb6b447296c9b6f0201e79fb3c5356e6c77e89b6a806a"),
+            sha256Digests(listOf(a)),
         )
     }
 

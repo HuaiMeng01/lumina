@@ -24,8 +24,8 @@ android {
         // miuix-blur 的 AAR 声明 minSdk 33（AGSL 渐进模糊依赖 API 33 RuntimeShader）
         minSdk = 33
         targetSdk = 35
-        versionCode = 9
-        versionName = "1.1.5"
+        versionCode = 10
+        versionName = "1.1.5-01b"
     }
 
     signingConfigs {
@@ -90,6 +90,9 @@ dependencies {
     implementation(libs.miuix.ui)
     implementation(libs.miuix.glass)
     implementation(libs.miuix.icons)
+
+    // SoftGlass：搜索框的柔光玻璃折射与边光（采样层由 designsystem 封装）
+    implementation(libs.softglass)
 
     // OpenAI 兼容接口：SSE 流式请求 / 取消 / 测试连接
     implementation(libs.okhttp)

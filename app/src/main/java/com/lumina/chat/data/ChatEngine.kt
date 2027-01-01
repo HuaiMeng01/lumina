@@ -201,6 +201,7 @@ class ChatEngine(
                 is AiStreamEvent.Text -> output.append(event.delta)
                 is AiStreamEvent.ToolCalls ->
                     throw GenerationFailure(trAnywhere("主动消息不允许调用工具"), retryable = false)
+                is AiStreamEvent.WebSearchStarted, is AiStreamEvent.WebSearchCompleted -> Unit
                 is AiStreamEvent.Finished -> finishReason = event.reason
             }
         }
@@ -393,6 +394,10 @@ class ChatEngine(
             content: String,
             status: MessageStatus = MessageStatus.STREAMING,
             toolCalls: List<ToolCallRecord> = emptyList(),
+            webSearchUsed: Boolean = false,
+            webSearchRunning: Boolean = false,
+            webSearchFailed: Boolean = false,
+            webSources: List<com.lumina.chat.data.model.WebSearchSource> = emptyList(),
         ): String? {
             clearPreviousOnce()
             val message = repository.appendMessage(
@@ -404,6 +409,10 @@ class ChatEngine(
                 replyTo = replyTo,
                 retryCount = retryCount,
                 toolCalls = toolCalls,
+                webSearchUsed = webSearchUsed,
+                webSearchRunning = webSearchRunning,
+                webSearchFailed = webSearchFailed,
+                webSources = webSources,
             ) ?: return null
             return message.id
         }
@@ -461,6 +470,42 @@ class ChatEngine(
             }
         }
 
+        // 联网搜索可能先于正文返回：先建一个带搜索状态的占位气泡，正文到达后原地填充
+        suspend fun ensureWebSearchMessage(): String {
+            activeId?.let { return it }
+            val id = appendActive(
+                content = "",
+                webSearchUsed = true,
+                webSearchRunning = true,
+            ) ?: throw GenerationFailure(trAnywhere("无法保存联网搜索记录"), retryable = false)
+            activeId = id
+            return id
+        }
+
+        suspend fun handleWebSearchStarted() {
+            val id = ensureWebSearchMessage()
+            repository.updateMessage(sessionId, id, persist = true) { msg ->
+                msg.copy(
+                    webSearchUsed = true,
+                    webSearchRunning = true,
+                    webSearchFailed = false,
+                )
+            }
+        }
+
+        suspend fun handleWebSearchCompleted(sources: List<com.lumina.chat.data.model.WebSearchSource>, failed: Boolean) {
+            val id = ensureWebSearchMessage()
+            repository.updateMessage(sessionId, id, persist = true) { msg ->
+                val merged = mergeWebSearchSources(msg.webSources, sources)
+                msg.copy(
+                    webSearchUsed = true,
+                    webSearchRunning = false,
+                    webSearchFailed = if (merged.isNotEmpty()) false else msg.webSearchFailed || failed,
+                    webSources = merged,
+                )
+            }
+        }
+
         try {
             var separatorPending = false
             while (true) {
@@ -472,6 +517,7 @@ class ChatEngine(
                     systemPrompt = systemPrompt,
                     turns = conversation.toList(),
                     tools = toolDefinitions,
+                    webSearch = config.webSearchEnabled,
                 ).collect { event ->
                     when (event) {
                         is AiStreamEvent.Text -> {
@@ -484,6 +530,8 @@ class ChatEngine(
                                 handleTextDelta(event.delta)
                             }
                         }
+                        is AiStreamEvent.WebSearchStarted -> handleWebSearchStarted()
+                        is AiStreamEvent.WebSearchCompleted -> handleWebSearchCompleted(event.sources, event.failed)
                         is AiStreamEvent.ToolCalls -> pendingCalls = event.calls
                         is AiStreamEvent.Finished -> finishReason = event.reason
                     }
@@ -758,6 +806,7 @@ class ChatEngine(
                     error = error,
                     retryCount = retryCount,
                     model = modelLabel,
+                    webSearchRunning = false,
                 )
             }
             return keptPartial
@@ -797,7 +846,7 @@ class ChatEngine(
             ?: assistantMessages.lastOrNull()
             ?: return
         repository.updateMessage(sessionId, active.id, persist = true) { msg ->
-            msg.copy(status = MessageStatus.STOPPED)
+            msg.copy(status = MessageStatus.STOPPED, webSearchRunning = false)
         }
     }
 

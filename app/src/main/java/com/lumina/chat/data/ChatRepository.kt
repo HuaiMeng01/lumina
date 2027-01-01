@@ -7,6 +7,7 @@ import com.lumina.chat.data.model.MessageStatus
 import com.lumina.chat.data.model.RolePrompt
 import com.lumina.chat.data.model.SessionMemory
 import com.lumina.chat.data.model.ToolCallRecord
+import com.lumina.chat.data.model.WebSearchSource
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -51,6 +52,10 @@ interface ChatRepository {
         retryCount: Int = 0,
         imagePath: String? = null,
         toolCalls: List<ToolCallRecord> = emptyList(),
+        webSearchUsed: Boolean = false,
+        webSearchRunning: Boolean = false,
+        webSearchFailed: Boolean = false,
+        webSources: List<WebSearchSource> = emptyList(),
     ): ChatMessage?
 
     /**

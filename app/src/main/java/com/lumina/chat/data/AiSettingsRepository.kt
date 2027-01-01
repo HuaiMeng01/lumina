@@ -41,6 +41,20 @@ enum class AiProvider(
     ),
 }
 
+/** DeepSeek 官方联网搜索能力要求的主模型 */
+const val DEEPSEEK_WEB_SEARCH_MODEL = "deepseek-flash"
+
+/**
+ * 是否指向 DeepSeek 官方接口：只有官方服务商 + 官方域名才支持服务端联网工具，
+ * 自定义兼容网关没有该能力，下发 deepseek_web_search 可能直接返回 400。
+ */
+internal fun isDeepSeekOfficialBaseUrl(baseUrl: String): Boolean {
+    val url = baseUrl.trim()
+    if (!url.startsWith("https://", ignoreCase = true)) return false
+    val host = runCatching { java.net.URI(url).host?.lowercase() }.getOrNull() ?: return false
+    return host == "api.deepseek.com"
+}
+
 /**
  * 当前生效的 AI 接入配置（apiKey 仅在内存中为明文，磁盘上是 Keystore 密文）。
  *
@@ -54,8 +68,12 @@ data class AiConfig(
     val model: String = AiProvider.DeepSeek.defaultModel,
     val visionModel: String = "",
     val segmentedReply: Boolean = true,
+    /** 回车发送：开启后输入法回车直接发送，关闭时回车换行 */
+    val sendOnEnter: Boolean = false,
     /** 时间感知：每次发送时把当前系统时间注入系统提示词 */
     val timeAwareness: Boolean = true,
+    /** 联网搜索：仅 DeepSeek 官方接口 + deepseek-flash 时生效，按服务商独立保存 */
+    val webSearchEnabled: Boolean = false,
 ) {
     val isConfigured: Boolean
         get() = baseUrl.isNotBlank() && apiKey.isNotBlank() && model.isNotBlank()
@@ -67,6 +85,18 @@ data class AiConfig(
     /** 实际用于识图的模型：未单独配置时回退到主模型 */
     val effectiveVisionModel: String
         get() = visionModel.trim().ifEmpty { model.trim() }
+
+    /** 联网搜索能力是否由当前服务商支持：仅 DeepSeek 官方接口 */
+    val supportsWebSearch: Boolean
+        get() = provider == AiProvider.DeepSeek && isDeepSeekOfficialBaseUrl(baseUrl)
+
+    /** 当前主模型是否兼容 DeepSeek 联网搜索 */
+    val isWebSearchModelCompatible: Boolean
+        get() = model.trim().equals(DEEPSEEK_WEB_SEARCH_MODEL, ignoreCase = true)
+
+    /** 联网搜索当前是否真正生效（开关开启 + 服务商支持 + 模型兼容） */
+    val webSearchActive: Boolean
+        get() = webSearchEnabled && supportsWebSearch && isWebSearchModelCompatible
 
     /** 顶栏副标题 / 设置入口展示名 */
     val displayName: String
@@ -152,10 +182,22 @@ class AiSettingsRepository(context: Context) {
         _config.value = _config.value.copy(segmentedReply = enabled)
     }
 
+    /** 切换回车发送：开启后回车发送消息，关闭时回车换行 */
+    fun setSendOnEnter(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_SEND_ON_ENTER, enabled).apply()
+        _config.value = _config.value.copy(sendOnEnter = enabled)
+    }
+
     /** 切换时间感知：开启后对话时把当前系统时间注入系统提示词 */
     fun setTimeAwareness(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_TIME_AWARENESS, enabled).apply()
         _config.value = _config.value.copy(timeAwareness = enabled)
+    }
+
+    /** 切换联网搜索：两个设置页共用这一份状态，按服务商独立保存 */
+    fun setWebSearchEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(providerKey(_config.value.provider, KEY_WEB_SEARCH), enabled).apply()
+        _config.value = _config.value.copy(webSearchEnabled = enabled)
     }
 
     /** 重置当前服务商的地址与模型为默认值，同时清除密文 API Key */
@@ -166,6 +208,7 @@ class AiSettingsRepository(context: Context) {
             .remove(providerKey(provider, KEY_MODEL))
             .remove(providerKey(provider, KEY_VISION_MODEL))
             .remove(providerKey(provider, KEY_API_KEY_ENC))
+            .remove(providerKey(provider, KEY_WEB_SEARCH))
             .apply()
         _config.value = loadConfig(provider)
     }
@@ -189,7 +232,9 @@ class AiSettingsRepository(context: Context) {
             model = model,
             visionModel = visionModel,
             segmentedReply = prefs.getBoolean(KEY_SEGMENTED_REPLY, true),
+            sendOnEnter = prefs.getBoolean(KEY_SEND_ON_ENTER, false),
             timeAwareness = prefs.getBoolean(KEY_TIME_AWARENESS, true),
+            webSearchEnabled = prefs.getBoolean(providerKey(provider, KEY_WEB_SEARCH), false),
         )
     }
 
@@ -199,11 +244,13 @@ class AiSettingsRepository(context: Context) {
         private const val PREFS_NAME = "lumina_ai_settings"
         private const val KEY_SELECTED_PROVIDER = "selected_provider"
         private const val KEY_SEGMENTED_REPLY = "segmented_reply"
+        private const val KEY_SEND_ON_ENTER = "send_on_enter"
         private const val KEY_TIME_AWARENESS = "time_awareness"
         private const val KEY_BASE_URL = "base_url"
         private const val KEY_MODEL = "model"
         private const val KEY_VISION_MODEL = "vision_model"
         private const val KEY_API_KEY_ENC = "api_key_enc"
+        private const val KEY_WEB_SEARCH = "web_search"
 
         /** 仅用于界面展示的脱敏形式，不暴露完整 Key */
         fun maskedKey(apiKey: String): String {

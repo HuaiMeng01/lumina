@@ -607,6 +607,7 @@ private fun DestinationContent(
             SettingsPage.Chat -> ChatSettingsScreen(
                 backdrop = settingsSubBackdrop,
                 onBack = onBackFromSubpage,
+                onOpenModelService = { onOpenSettingsPage(SettingsPage.ModelService) },
             )
 
             SettingsPage.Proactive -> ProactiveSettingsScreen(

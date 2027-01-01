@@ -1,20 +1,12 @@
 package com.lumina.chat.feature.settings
 
-import com.lumina.chat.core.i18n.trAnywhere
-import com.lumina.chat.data.label
-import com.lumina.chat.core.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -25,16 +17,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.dp
 import com.lumina.chat.core.designsystem.component.GlassPage
 import com.lumina.chat.core.designsystem.component.LuminaCard
-import com.lumina.chat.core.designsystem.component.LuminaGlassFloatingButton
 import com.lumina.chat.core.designsystem.component.LuminaDropdownOption
 import com.lumina.chat.core.designsystem.component.LuminaDropdownPopup
 import com.lumina.chat.core.designsystem.component.LuminaEditDialog
+import com.lumina.chat.core.designsystem.component.LuminaGlassFloatingButton
 import com.lumina.chat.core.designsystem.component.LuminaInfoDialog
 import com.lumina.chat.core.designsystem.component.LuminaListRow
 import com.lumina.chat.core.designsystem.component.LuminaOptionDialog
@@ -43,25 +34,28 @@ import com.lumina.chat.core.designsystem.component.luminaDropdownAnchorRow
 import com.lumina.chat.core.designsystem.component.luminaDropdownAnchorValue
 import com.lumina.chat.core.designsystem.component.rememberLuminaDropdownState
 import com.lumina.chat.core.designsystem.token.LuminaTokens
+import com.lumina.chat.core.i18n.tr
+import com.lumina.chat.core.i18n.trAnywhere
 import com.lumina.chat.data.AiProvider
 import com.lumina.chat.data.AiSettingsRepository
 import com.lumina.chat.data.AppGraph
 import com.lumina.chat.data.ConnectionTestResult
+import com.lumina.chat.data.label
 import com.lumina.chat.data.validateAiConfig
 import com.lumina.chat.data.validateAiEndpoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 
 /**
- * 模型服务（二级页）：
- * 1. 模型配置：服务商 / API 地址 / API Key（Keystore 密文）/ 主模型 / 获取模型；
- * 2. 视图模型（识图）：可沿用主模型，也可单独指定一个支持图片输入的模型；
- * 3. 连接测试：页面底部玻璃悬浮「测试连接」按钮，验证地址、Key 与主模型。
- * 全部使用 Miuix 列表行、SmallTitle、Switch 与 GlassDialog 弹窗。
+ * 模型服务（二级页）：负责接入条件与模型配置，按「接入配置 / 模型配置 / 服务能力」分组。
+ *
+ * - 接入配置：服务商、API 地址、API Key（Keystore 密文）；
+ * - 模型配置：主模型、获取模型、视图模型（识图）；
+ * - 服务能力：需要服务商与模型配合的能力（如 DeepSeek 联网搜索），与「对话设置」共用状态；
+ * - 底部玻璃悬浮「测试连接」按钮验证地址、Key 与主模型，不会触发真实联网搜索。
  */
 @Composable
 fun ModelServiceScreen(
@@ -185,13 +179,13 @@ fun ModelServiceScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            item(key = "config_title") {
+            item(key = "connection_title") {
                 SmallTitle(
-                    text = tr("模型配置"),
+                    text = tr("接入配置"),
                     insideMargin = PaddingValues(start = 6.dp, top = 8.dp, bottom = 2.dp),
                 )
             }
-            item(key = "config_card") {
+            item(key = "connection_card") {
                 LuminaCard(
                     modifier = Modifier.fillMaxWidth(),
                     insideMargin = PaddingValues(horizontal = LuminaTokens.Spacing.card, vertical = 6.dp),
@@ -216,6 +210,20 @@ fun ModelServiceScreen(
                         showChevron = true,
                         onClick = { editField = EditField.ApiKey },
                     )
+                }
+            }
+
+            item(key = "model_title") {
+                SmallTitle(
+                    text = tr("模型配置"),
+                    insideMargin = PaddingValues(start = 6.dp, top = 10.dp, bottom = 2.dp),
+                )
+            }
+            item(key = "model_card") {
+                LuminaCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    insideMargin = PaddingValues(horizontal = LuminaTokens.Spacing.card, vertical = 6.dp),
+                ) {
                     LuminaListRow(
                         title = SettingsCatalog.item(SettingsCatalog.ID_CHAT_MODEL).title,
                         subtitle = config.model.ifBlank { tr("未填写") },
@@ -229,20 +237,6 @@ fun ModelServiceScreen(
                         showChevron = !fetchingModels,
                         onClick = runFetchModels,
                     )
-                }
-            }
-
-            item(key = "vision_title") {
-                SmallTitle(
-                    text = tr("视图模型（识图）"),
-                    insideMargin = PaddingValues(start = 6.dp, top = 10.dp, bottom = 2.dp),
-                )
-            }
-            item(key = "vision_card") {
-                LuminaCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    insideMargin = PaddingValues(horizontal = LuminaTokens.Spacing.card, vertical = 6.dp),
-                ) {
                     LuminaSwitchRow(
                         title = SettingsCatalog.item(SettingsCatalog.ID_CHAT_VISION_REUSE).title,
                         summary = tr("识图时使用主模型"),
@@ -267,6 +261,24 @@ fun ModelServiceScreen(
                 }
             }
 
+            item(key = "capability_title") {
+                SmallTitle(
+                    text = tr("服务能力"),
+                    insideMargin = PaddingValues(start = 6.dp, top = 10.dp, bottom = 2.dp),
+                )
+            }
+            item(key = "capability_card") {
+                LuminaCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    insideMargin = PaddingValues(horizontal = LuminaTokens.Spacing.card, vertical = 4.dp),
+                ) {
+                    WebSearchSettingRows(
+                        config = config,
+                        settings = settings,
+                        backdrop = backdrop,
+                    )
+                }
+            }
         }
     }
 

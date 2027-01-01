@@ -55,6 +55,15 @@ data class ToolCallRecord(
         }
 }
 
+/** DeepSeek 联网搜索返回的一条来源，url 用于点击打开 */
+data class WebSearchSource(
+    val url: String,
+    val title: String = "",
+) {
+    val displayTitle: String
+        get() = title.trim().ifBlank { url }
+}
+
 /**
  * 一条消息。
  *
@@ -75,6 +84,14 @@ data class ChatMessage(
     val imagePath: String? = null,
     /** 本条 AI 回复中调用过的 MCP 工具（按调用顺序）；用户消息为空 */
     val toolCalls: List<ToolCallRecord> = emptyList(),
+    /** 本条 AI 回复是否使用过 DeepSeek 联网搜索 */
+    val webSearchUsed: Boolean = false,
+    /** 联网搜索是否正在进行中（仅流式阶段为 true） */
+    val webSearchRunning: Boolean = false,
+    /** 联网搜索是否失败且没有拿到来源 */
+    val webSearchFailed: Boolean = false,
+    /** 联网搜索的来源（按返回顺序去重） */
+    val webSources: List<WebSearchSource> = emptyList(),
 )
 
 /**

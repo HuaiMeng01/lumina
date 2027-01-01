@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -80,6 +81,7 @@ import com.lumina.chat.core.designsystem.component.LuminaScrollHeaderPage
 import com.lumina.chat.core.designsystem.feedback.LocalLuminaHaptics
 import com.lumina.chat.core.designsystem.token.LuminaTokens
 import com.lumina.chat.core.designsystem.theme.AppThemeState
+import com.lumina.chat.core.designsystem.theme.LocalLuminaGlassSpec
 import com.lumina.chat.data.AppGraph
 import com.lumina.chat.data.model.UserProfile
 import kotlinx.coroutines.delay
@@ -137,12 +139,52 @@ fun SettingsScreen(
     val query = searchState.text.toString()
     val results = SettingsCatalog.search(query, context)
     val haptics = LocalLuminaHaptics.current
+    val glassSpec = LocalLuminaGlassSpec.current
+    val searchScrollState = rememberScrollState()
 
     var searchActive by rememberSaveable { mutableStateOf(false) }
     var rootSize by remember { mutableStateOf(IntSize.Zero) }
     var rootOrigin by remember { mutableStateOf(Offset.Zero) }
     var inlineRect by remember { mutableStateOf(Rect.Zero) }
     var inlineRestTopPx by remember { mutableFloatStateOf(0f) }
+
+    // SoftGlass 采样：设置数据 / 主题变化时重录；列表滚动由 mustRecord 按像素检测
+    val settingsSoftRecordKey = remember(
+        profile,
+        chatConfig,
+        rolePrompts,
+        mcpServers,
+        liveNotificationsEnabled,
+        proactiveSettings,
+        glassSpec,
+    ) { Any() }
+    val settingsScrollSnapshot = remember { intArrayOf(Int.MIN_VALUE, Int.MIN_VALUE) }
+    val settingsSoftMustRecord: () -> Boolean = remember(listState) {
+        {
+            val index = listState.firstVisibleItemIndex
+            val offset = listState.firstVisibleItemScrollOffset
+            if (index != settingsScrollSnapshot[0] || offset != settingsScrollSnapshot[1]) {
+                settingsScrollSnapshot[0] = index
+                settingsScrollSnapshot[1] = offset
+                true
+            } else {
+                false
+            }
+        }
+    }
+    val searchSoftRecordKey = remember(query, history, glassSpec) { Any() }
+    val searchScrollSnapshot = remember { intArrayOf(Int.MIN_VALUE) }
+    val searchSoftMustRecord: () -> Boolean = remember(searchScrollState) {
+        {
+            val value = searchScrollState.value
+            if (value != searchScrollSnapshot[0]) {
+                searchScrollSnapshot[0] = value
+                true
+            } else {
+                false
+            }
+        }
+    }
 
     val progress by animateFloatAsState(
         targetValue = if (searchActive) 1f else 0f,
@@ -255,7 +297,9 @@ fun SettingsScreen(
                 titleAlpha = compactTitleAlpha,
                 backdrop = backdrop,
                 isContentScrolled = showCompactBar,
-                overlay = {
+                softRecordKey = settingsSoftRecordKey,
+                softMustRecord = settingsSoftMustRecord,
+                overlay = { softBackdrop ->
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -267,6 +311,7 @@ fun SettingsScreen(
                         LuminaGlassSearchField(
                             state = searchState,
                             backdrop = backdrop,
+                            softBackdrop = softBackdrop,
                             placeholder = tr("搜索设置"),
                             readOnly = true,
                             modifier = Modifier.fillMaxWidth(),
@@ -389,6 +434,8 @@ fun SettingsScreen(
         if (searchActive || progress > 0.001f) {
             LuminaGlassSearchLayer(
                 alpha = progress,
+                softRecordKey = searchSoftRecordKey,
+                softMustRecord = searchSoftMustRecord,
                 content = {
                     Box(
                         modifier = Modifier
@@ -405,6 +452,7 @@ fun SettingsScreen(
                             results = results,
                             history = history,
                             contentTop = statusTop + 12.dp + LuminaTokens.Size.SearchFieldHeight + 20.dp,
+                            scrollState = searchScrollState,
                             onPickHistory = { term ->
                                 AppGraph.searchHistoryRepository.add(term)
                                 searchState.setTextAndPlaceCursorAtEnd(term)
@@ -423,7 +471,7 @@ fun SettingsScreen(
                         )
                     }
                 },
-            ) { searchBackdrop ->
+            ) { searchBackdrop, searchSoftBackdrop ->
                 // 起点来自当前列表内的搜索框位置（滚动后点击也保持连续）
                 val startLeft = if (inlineRect.width > 0f) inlineRect.left else pagePaddingPx
                 val startTop = if (inlineRestTopPx > 0f) currentInlineTopPx() else fallbackYpx
@@ -438,6 +486,7 @@ fun SettingsScreen(
                 LuminaGlassSearchField(
                     state = searchState,
                     backdrop = searchBackdrop,
+                    softBackdrop = searchSoftBackdrop,
                     placeholder = tr("搜索设置"),
                     interactionSource = fieldInteraction,
                     onKeyboardAction = {
@@ -476,6 +525,7 @@ private fun SearchBody(
     results: List<SettingItem>,
     history: List<String>,
     contentTop: androidx.compose.ui.unit.Dp,
+    scrollState: ScrollState,
     onPickHistory: (String) -> Unit,
     onClearHistory: () -> Unit,
     onOpenItem: (SettingItem) -> Unit,
@@ -486,7 +536,7 @@ private fun SearchBody(
         modifier = Modifier
             .fillMaxSize()
             .imePadding()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scrollState)
             .padding(top = contentTop)
             .padding(horizontal = LuminaTokens.Spacing.page),
     ) {

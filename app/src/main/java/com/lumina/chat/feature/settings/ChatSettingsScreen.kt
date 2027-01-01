@@ -1,6 +1,5 @@
 package com.lumina.chat.feature.settings
 
-import com.lumina.chat.core.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,20 +18,25 @@ import com.lumina.chat.core.designsystem.component.LuminaCard
 import com.lumina.chat.core.designsystem.component.LuminaListRow
 import com.lumina.chat.core.designsystem.component.LuminaSwitchRow
 import com.lumina.chat.core.designsystem.token.LuminaTokens
+import com.lumina.chat.core.i18n.tr
 import com.lumina.chat.data.AppGraph
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
- * 对话设置（二级页）：只放与聊天体验相关的选项——分段回复、时间感知、
- * 消息与照片存储说明。服务商 / API Key / 模型等接入配置已移至独立的「模型服务」页。
+ * 对话设置（二级页）：管理日常对话偏好，按「回复与输入 / 对话能力 / 数据与存储」分组。
+ *
+ * 联网搜索等需要服务商与模型配合的能力与「模型服务」共用同一份仓库状态，
+ * 本页只做开关、状态提示与跳转，不在两页维护两套配置。
  */
 @Composable
 fun ChatSettingsScreen(
     backdrop: LayerBackdrop,
     onBack: () -> Unit,
+    onOpenModelService: () -> Unit,
 ) {
     val settings = AppGraph.aiSettingsRepository
     val config by settings.config.collectAsState()
@@ -60,9 +64,15 @@ fun ChatSettingsScreen(
                 top = padding.calculateTopPadding(),
                 bottom = padding.calculateBottomPadding() + LuminaTokens.Spacing.lg,
             ),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            item(key = "reply_card") {
+            item(key = "reply_input_title") {
+                SmallTitle(
+                    text = tr("回复与输入"),
+                    insideMargin = PaddingValues(start = 6.dp, top = 8.dp, bottom = 2.dp),
+                )
+            }
+            item(key = "reply_input_card") {
                 LuminaCard(
                     modifier = Modifier.fillMaxWidth(),
                     insideMargin = PaddingValues(horizontal = LuminaTokens.Spacing.card, vertical = 4.dp),
@@ -73,9 +83,34 @@ fun ChatSettingsScreen(
                         checked = config.segmentedReply,
                         onCheckedChange = { settings.setSegmentedReply(it) },
                     )
+                    LuminaSwitchRow(
+                        title = SettingsCatalog.item(SettingsCatalog.ID_CHAT_SEND_ON_ENTER).title,
+                        summary = SettingsCatalog.item(SettingsCatalog.ID_CHAT_SEND_ON_ENTER).summary,
+                        checked = config.sendOnEnter,
+                        onCheckedChange = { settings.setSendOnEnter(it) },
+                    )
                 }
             }
 
+            item(key = "capability_title") {
+                SmallTitle(
+                    text = tr("对话能力"),
+                    insideMargin = PaddingValues(start = 6.dp, top = 10.dp, bottom = 2.dp),
+                )
+            }
+            item(key = "web_search_card") {
+                LuminaCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    insideMargin = PaddingValues(horizontal = LuminaTokens.Spacing.card, vertical = 4.dp),
+                ) {
+                    WebSearchSettingRows(
+                        config = config,
+                        settings = settings,
+                        backdrop = backdrop,
+                        onOpenModelService = onOpenModelService,
+                    )
+                }
+            }
             item(key = "time_card") {
                 LuminaCard(
                     modifier = Modifier.fillMaxWidth(),
@@ -90,6 +125,12 @@ fun ChatSettingsScreen(
                 }
             }
 
+            item(key = "storage_title") {
+                SmallTitle(
+                    text = tr("数据与存储"),
+                    insideMargin = PaddingValues(start = 6.dp, top = 10.dp, bottom = 2.dp),
+                )
+            }
             item(key = "storage_card") {
                 LuminaCard(
                     modifier = Modifier.fillMaxWidth(),

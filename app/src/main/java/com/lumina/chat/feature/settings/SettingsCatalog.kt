@@ -24,10 +24,10 @@ enum class SettingsPage(val titleZh: String, val subtitleZh: String) {
     Main("设置", ""),
     Profile("我的信息", "头像、昵称与账号资料"),
     Personalization("应用个性化", "主题、材质、交互与触感"),
-    ModelService("模型服务", "服务商、模型与连接测试"),
+    ModelService("模型服务", "服务商、模型与联网能力"),
     McpServers("MCP 服务", "连接服务器并管理工具"),
     RolePrompts("角色提示词", "管理角色扮演提示词"),
-    Chat("对话设置", "回复方式与消息存储"),
+    Chat("对话设置", "输入、对话能力与消息存储"),
     Proactive("主动消息", "随机时间主动发消息"),
     LiveNotification("实况通知", "回复进度与系统权限"),
     Update("更新", "检查新版本与更新日志"),
@@ -110,9 +110,11 @@ object SettingsCatalog {
     const val ID_CHAT_FETCH_MODELS = "chat.fetchModels"
     const val ID_CHAT_VISION_REUSE = "chat.visionReuse"
     const val ID_CHAT_VISION_MODEL = "chat.visionModel"
+    const val ID_CHAT_WEB_SEARCH = "chat.webSearch"
     const val ID_CHAT_TEST = "chat.test"
     // ---- 对话设置 ----
     const val ID_CHAT_SEGMENT = "chat.segment"
+    const val ID_CHAT_SEND_ON_ENTER = "chat.sendOnEnter"
     const val ID_CHAT_TIME_AWARENESS = "chat.timeAwareness"
     const val ID_CHAT_STORAGE = "chat.storage"
 
@@ -162,8 +164,8 @@ object SettingsCatalog {
             id = ID_MODEL_SERVICE,
             page = SettingsPage.Main,
             titleZh = "模型服务",
-            summaryZh = "服务商、模型与连接测试",
-            keywords = listOf("模型", "获取模型", "模型列表", "拉取模型", "服务商", "供应商", "接口", "AI", "api", "key", "api key", "deepseek", "硅基流动", "siliconflow", "mimo", "小米", "openai", "自定义", "测试连接", "视图模型", "识图", "model", "provider", "service", "vision", "fetch models"),
+            summaryZh = "服务商、模型与联网能力",
+            keywords = listOf("模型", "获取模型", "模型列表", "拉取模型", "服务商", "供应商", "接口", "AI", "api", "key", "api key", "deepseek", "硅基流动", "siliconflow", "mimo", "小米", "openai", "自定义", "测试连接", "视图模型", "识图", "联网搜索", "web search", "deepseek-flash", "model", "provider", "service", "vision", "fetch models"),
             icon = MiuixIcons.Lock,
             iconTint = LuminaTokens.Tint.Teal,
             targetPage = SettingsPage.ModelService,
@@ -192,8 +194,8 @@ object SettingsCatalog {
             id = ID_CHAT,
             page = SettingsPage.Main,
             titleZh = "对话设置",
-            summaryZh = "分段回复、时间感知与消息存储",
-            keywords = listOf("聊天", "对话", "回复", "流式", "分段回复", "分段发送", "时间", "时间感知", "当前时间", "系统时间", "日期", "星期", "存储", "消息", "图片", "照片", "chat", "segment", "time", "clock", "date", "storage"),
+            summaryZh = "输入、对话能力与消息存储",
+            keywords = listOf("聊天", "对话", "回复", "流式", "分段回复", "分段发送", "回车发送", "联网搜索", "web search", "时间", "时间感知", "当前时间", "系统时间", "日期", "星期", "存储", "消息", "图片", "照片", "chat", "segment", "enter", "time", "clock", "date", "storage"),
             icon = MiuixIcons.Messages,
             iconTint = LuminaTokens.Tint.Blue,
             targetPage = SettingsPage.Chat,
@@ -396,6 +398,13 @@ object SettingsCatalog {
             keywords = listOf("视图模型", "视觉模型", "识图", "图片", "照片", "多模态", "vision", "vl", "multimodal"),
         ),
         SettingItem(
+            id = ID_CHAT_WEB_SEARCH,
+            page = SettingsPage.ModelService,
+            titleZh = "联网搜索",
+            summaryZh = "让 DeepSeek 按需搜索网页并附来源",
+            keywords = listOf("联网", "联网搜索", "搜索", "网页", "上网", "来源", "引用", "deepseek-flash", "web search", "search", "web"),
+        ),
+        SettingItem(
             id = ID_CHAT_TEST,
             page = SettingsPage.ModelService,
             titleZh = "测试连接",
@@ -408,6 +417,13 @@ object SettingsCatalog {
             titleZh = "分段回复",
             summaryZh = "长回复分段逐条发送",
             keywords = listOf("分段", "分段回复", "分段发送", "拆分", "多条", "微信", "segment", "split"),
+        ),
+        SettingItem(
+            id = ID_CHAT_SEND_ON_ENTER,
+            page = SettingsPage.Chat,
+            titleZh = "回车发送",
+            summaryZh = "开启后回车发送，关闭时换行",
+            keywords = listOf("回车", "回车发送", "发送", "换行", "输入", "键盘", "enter", "return", "send", "newline", "keyboard"),
         ),
         SettingItem(
             id = ID_CHAT_TIME_AWARENESS,

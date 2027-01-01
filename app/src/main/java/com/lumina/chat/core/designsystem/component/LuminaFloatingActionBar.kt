@@ -1,11 +1,14 @@
 package com.lumina.chat.core.designsystem.component
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -13,7 +16,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.unit.dp
+import kotlin.math.PI
+import kotlin.math.sin
 import com.lumina.chat.core.designsystem.feedback.LocalLuminaHaptics
 import com.lumina.chat.core.designsystem.theme.LocalLuminaGlassSpec
 import com.lumina.chat.core.designsystem.theme.MaterialStyle
@@ -102,7 +108,7 @@ fun LuminaGlassFloatingActionBar(
 /**
  * 底部悬浮次级操作条：白色薄玻璃胶囊 + Miuix [Button]。
  * 用于「检查更新」这类不抢主操作色的悬浮按钮；高级材质关闭时退回 surfaceContainer 纯色胶囊。
- * 传入 [progress]（0f..1f）时，胶囊内部自左向右填充主色进度，文字仍居中显示。
+ * 传入 [progress]（0f..1f）时，胶囊内部自左向右以双层水波填充主色进度，文字仍居中显示。
  */
 @Composable
 fun LuminaGlassFloatingButton(
@@ -127,6 +133,23 @@ fun LuminaGlassFloatingButton(
         animationSpec = tween(durationMillis = LuminaTokens.Motion.Fast),
         label = "updateProgress",
     )
+    val wavePhase = remember { Animatable(0f) }
+    LaunchedEffect(showProgress) {
+        if (showProgress) {
+            while (true) {
+                wavePhase.snapTo(0f)
+                wavePhase.animateTo(
+                    targetValue = (2.0 * PI).toFloat(),
+                    animationSpec = tween(
+                        durationMillis = 1400,
+                        easing = LinearEasing,
+                    ),
+                )
+            }
+        } else {
+            wavePhase.snapTo(0f)
+        }
+    }
     val toolbarMaterial = remember(spec.material, showProgress, colors.primary) {
         if (showProgress) {
             spec.material.copy(
@@ -163,9 +186,42 @@ fun LuminaGlassFloatingButton(
                 .then(
                     if (showProgress) {
                         Modifier.drawBehind {
-                            drawRect(
-                                color = colors.primary.copy(alpha = 0.45f),
-                                size = Size(size.width * animatedProgress, size.height),
+                            val currentProgress = animatedProgress.coerceIn(0f, 1f)
+                            if (currentProgress <= 0.001f) return@drawBehind
+                            val fillColor = colors.primary.copy(alpha = 0.42f)
+                            if (currentProgress >= 0.999f) {
+                                drawRect(color = fillColor, size = Size(size.width, size.height))
+                                return@drawBehind
+                            }
+                            val waveHeight = 3.5.dp.toPx()
+                            val amplitude = waveHeight * minOf(1f, currentProgress * 12f)
+                            val frontEdge = size.width * currentProgress
+                            val tau = (2.0 * PI).toFloat()
+                            val cycles = 1.45f
+                            val phase = wavePhase.value
+                            fun wavePath(edgeX: Float, phaseOffset: Float, waveAmplitude: Float): Path {
+                                val path = Path()
+                                path.moveTo(0f, 0f)
+                                val steps = 20
+                                for (index in 0..steps) {
+                                    val t = index / steps.toFloat()
+                                    val y = size.height * t
+                                    val wave = sin(t * tau * cycles + phase + phaseOffset)
+                                    val x = (edgeX + wave * waveAmplitude).coerceIn(0f, size.width)
+                                    path.lineTo(x, y)
+                                }
+                                path.lineTo(0f, size.height)
+                                path.close()
+                                return path
+                            }
+                            val trailEdge = (frontEdge + 7.dp.toPx()).coerceAtMost(size.width)
+                            drawPath(
+                                path = wavePath(trailEdge, 2.1f, amplitude * 0.9f),
+                                color = colors.primary.copy(alpha = 0.20f),
+                            )
+                            drawPath(
+                                path = wavePath(frontEdge, 0f, amplitude),
+                                color = fillColor,
                             )
                         }
                     } else {

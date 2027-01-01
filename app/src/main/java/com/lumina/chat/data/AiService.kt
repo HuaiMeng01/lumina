@@ -1,6 +1,7 @@
 package com.lumina.chat.data
 
 import com.lumina.chat.core.i18n.trAnywhere
+import com.lumina.chat.data.model.WebSearchSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
@@ -49,10 +50,15 @@ data class AiTurn(
     val toolCallId: String? = null,
 )
 
-/** 流式响应事件：文本增量、模型发起的工具调用，或服务商给出的结束原因 */
+/** 流式响应事件：文本增量、模型发起的工具调用、服务端联网搜索进度，或服务商给出的结束原因 */
 sealed interface AiStreamEvent {
     data class Text(val delta: String) : AiStreamEvent
     data class ToolCalls(val calls: List<AiToolCall>) : AiStreamEvent
+    data class WebSearchStarted(val queries: List<String> = emptyList()) : AiStreamEvent
+    data class WebSearchCompleted(
+        val sources: List<WebSearchSource> = emptyList(),
+        val failed: Boolean = false,
+    ) : AiStreamEvent
     data class Finished(val reason: String) : AiStreamEvent
 }
 
@@ -104,6 +110,13 @@ internal fun isMiMoConfig(config: AiConfig): Boolean {
 }
 
 /**
+ * 请求是否应声明 DeepSeek 服务端联网工具：仅当调用方明确开启、当前配置已开启联网搜索、
+ * 服务商为 DeepSeek 官方接口且实际模型为 deepseek-flash 时才下发，避免兼容网关返回 400。
+ */
+internal fun resolveDeepSeekWebSearch(config: AiConfig, requested: Boolean): Boolean =
+    requested && config.webSearchEnabled && config.supportsWebSearch && config.isWebSearchModelCompatible
+
+/**
  * AI 回复网关。当前实现为 OpenAI 兼容协议（DeepSeek / 硅基流动 / 自定义）。
  */
 interface AiService {
@@ -113,6 +126,8 @@ interface AiService {
         systemPrompt: String,
         turns: List<AiTurn>,
         tools: List<AiToolDefinition> = emptyList(),
+        /** 是否按配置声明 DeepSeek 服务端联网工具（主动消息与记忆整理不启用） */
+        webSearch: Boolean = false,
     ): Flow<AiStreamEvent>
 
     /** 用真实 chat/completions 请求验证地址、Key、模型是否可用 */
@@ -145,6 +160,7 @@ class OpenAiCompatibleService : AiService {
         systemPrompt: String,
         turns: List<AiTurn>,
         tools: List<AiToolDefinition>,
+        webSearch: Boolean,
     ): Flow<AiStreamEvent> = channelFlow {
         val validation = validateAiConfig(config)
         if (validation != null) {
@@ -152,7 +168,14 @@ class OpenAiCompatibleService : AiService {
             return@channelFlow
         }
         val request = try {
-            buildChatRequest(config, systemPrompt, turns, stream = true, tools = tools)
+            buildChatRequest(
+                config = config,
+                systemPrompt = systemPrompt,
+                turns = turns,
+                stream = true,
+                tools = tools,
+                webSearch = webSearch,
+            )
         } catch (e: Exception) {
             close(AiException(trAnywhere("请求参数异常：%1\$s", e.message ?: trAnywhere("未知错误")), retryable = false))
             return@channelFlow
@@ -210,6 +233,8 @@ class OpenAiCompatibleService : AiService {
                             choice.stringOrNull("finish_reason")?.takeIf { it.isNotBlank() }?.let { reason ->
                                 finishReason = reason
                             }
+                            // DeepSeek 联网搜索过程通过 choice.server_tool_event 与 delta 并列下发
+                            parseServerToolEvent(choice)?.let { event -> trySend(event) }
                             val delta = choice.optJSONObject("delta") ?: choice.optJSONObject("message")
                             // 注意：Android 的 org.json 对 JSON null 调 optString 会得到字符串 "null"，
                             // MiMo 等兼容接口常在尾块返回 "content": null，必须只接受真正的字符串。
@@ -217,6 +242,8 @@ class OpenAiCompatibleService : AiService {
                             if (!content.isNullOrEmpty()) {
                                 trySend(AiStreamEvent.Text(content))
                             }
+                            // 最后一块 delta 会带 annotations（引用）与 server_tool_calls（完整搜索来源）
+                            parseDeltaWebSources(delta)?.let { event -> trySend(event) }
                             val toolCalls = delta?.optJSONArray("tool_calls")
                             if (toolCalls != null) {
                                 for (i in 0 until toolCalls.length()) {
@@ -366,13 +393,14 @@ class OpenAiCompatibleService : AiService {
         }
     }
 
-    private fun buildChatRequest(
+    internal fun buildChatRequest(
         config: AiConfig,
         systemPrompt: String,
         turns: List<AiTurn>,
         stream: Boolean,
         maxTokens: Int? = null,
         tools: List<AiToolDefinition> = emptyList(),
+        webSearch: Boolean = false,
     ): Request {
         val messages = JSONArray()
         if (systemPrompt.isNotBlank()) {
@@ -428,11 +456,12 @@ class OpenAiCompatibleService : AiService {
                 }
             }
         }
+        val includeWebSearch = resolveDeepSeekWebSearch(config, webSearch)
         val payload = JSONObject().apply {
             put("model", config.model.trim())
             put("messages", messages)
             put("stream", stream)
-            if (tools.isNotEmpty()) {
+            if (tools.isNotEmpty() || includeWebSearch) {
                 val array = JSONArray()
                 tools.forEach { tool ->
                     val schema = runCatching { JSONObject(tool.parametersJson) }.getOrNull()
@@ -449,9 +478,15 @@ class OpenAiCompatibleService : AiService {
                             ),
                     )
                 }
+                if (includeWebSearch) {
+                    // DeepSeek 服务端联网工具：只声明在 tools 中，不能把它写进 tool_choice（会 400）
+                    array.put(JSONObject().put("type", "deepseek_web_search"))
+                }
                 put("tools", array)
-                // 部分兼容网关在带上 tools 时不会默认自动选择函数，必须显式声明 auto
-                put("tool_choice", "auto")
+                if (tools.isNotEmpty()) {
+                    // 部分兼容网关在带上 tools 时不会默认自动选择函数，必须显式声明 auto
+                    put("tool_choice", "auto")
+                }
             }
             if (isMiMoConfig(config)) {
                 // MiMo-V2.6 默认开启思维链，会先流式输出 reasoning_content，导致聊天气泡长时间空白；
@@ -527,6 +562,118 @@ private fun isQuotaOrBalanceError(body: String): Boolean {
         val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
     }
 }
+
+/** 合并联网搜索来源：按 url 去重并保持首次出现顺序，标题缺失时回退到 URL */
+internal fun mergeWebSearchSources(
+    existing: List<WebSearchSource>,
+    incoming: List<WebSearchSource>,
+): List<WebSearchSource> {
+    val merged = LinkedHashMap<String, WebSearchSource>()
+    (existing + incoming).forEach { source ->
+        val url = source.url.trim()
+        if (url.isEmpty()) return@forEach
+        val title = source.title.trim().takeIf { it.isNotBlank() && it != url }.orEmpty()
+        val current = merged[url]
+        merged[url] = if (current == null) {
+            WebSearchSource(url = url, title = title)
+        } else {
+            val currentTitle = current.title.trim().takeIf { it.isNotBlank() && it != url }.orEmpty()
+            current.copy(title = currentTitle.ifBlank { title })
+        }
+    }
+    return merged.values.toList()
+}
+
+/** 解析 DeepSeek Chat Completions 流中 choice.server_tool_event 的联网搜索调用 */
+internal fun parseServerToolEvent(choice: JSONObject): AiStreamEvent? {
+    val event = choice.optJSONObject("server_tool_event") ?: return null
+    val type = event.stringOrNull("type").orEmpty()
+    val call = event.optJSONObject("call") ?: return null
+    if (!isDeepSeekWebSearchCall(call)) return null
+    return when (type) {
+        "call_started" -> AiStreamEvent.WebSearchStarted(queries = parseSearchQueries(call))
+        "call_completed" -> {
+            val sources = parseWebSourcesFromCall(call)
+            val failed = call.optJSONObject("error") != null ||
+                call.stringOrNull("status")?.equals("failed", ignoreCase = true) == true
+            AiStreamEvent.WebSearchCompleted(sources = sources, failed = failed && sources.isEmpty())
+        }
+        else -> null
+    }
+}
+
+/** 解析最后一块 delta 里的 references（annotations）与完整 server_tool_calls 来源 */
+internal fun parseDeltaWebSources(delta: JSONObject?): AiStreamEvent? {
+    if (delta == null) return null
+    val collected = mutableListOf<WebSearchSource>()
+    val annotations = delta.optJSONArray("annotations")
+    if (annotations != null) {
+        for (i in 0 until annotations.length()) {
+            val item = annotations.optJSONObject(i) ?: continue
+            val citation = item.optJSONObject("url_citation") ?: item.takeIf {
+                it.stringOrNull("type") == "url_citation" || it.stringOrNull("url") != null
+            } ?: continue
+            val url = citation.stringOrNull("url")?.trim().orEmpty()
+            if (!isHttpUrl(url)) continue
+            val title = citation.stringOrNull("title").orEmpty()
+            collected += WebSearchSource(url = url, title = title)
+        }
+    }
+    val serverToolCalls = delta.optJSONArray("server_tool_calls")
+    if (serverToolCalls != null) {
+        for (i in 0 until serverToolCalls.length()) {
+            val step = serverToolCalls.optJSONObject(i) ?: continue
+            val calls = step.optJSONArray("calls") ?: continue
+            for (j in 0 until calls.length()) {
+                val call = calls.optJSONObject(j) ?: continue
+                if (isDeepSeekWebSearchCall(call)) {
+                    collected += parseWebSourcesFromCall(call)
+                }
+            }
+        }
+    }
+    val sources = mergeWebSearchSources(emptyList(), collected)
+    if (sources.isEmpty()) return null
+    return AiStreamEvent.WebSearchCompleted(sources = sources, failed = false)
+}
+
+private fun isDeepSeekWebSearchCall(call: JSONObject): Boolean {
+    val type = call.stringOrNull("type").orEmpty()
+    val kind = call.stringOrNull("kind").orEmpty()
+    return type == "deepseek_web_search" || type == "web_search" ||
+        kind == "search" || kind == "deep_search"
+}
+
+private fun parseSearchQueries(call: JSONObject): List<String> {
+    val queries = call.optJSONObject("action")?.optJSONArray("queries") ?: return emptyList()
+    val result = mutableListOf<String>()
+    for (i in 0 until queries.length()) {
+        val query = (queries.opt(i) as? String)?.trim().orEmpty()
+        if (query.isNotEmpty()) result += query
+    }
+    return result
+}
+
+private fun parseWebSourcesFromCall(call: JSONObject): List<WebSearchSource> {
+    val collected = mutableListOf<WebSearchSource>()
+    val sources = call.optJSONArray("sources")
+    if (sources != null) {
+        for (i in 0 until sources.length()) {
+            sources.optJSONObject(i)?.let { source -> collected += source.toWebSearchSource() }
+        }
+    }
+    call.optJSONObject("page")?.let { page -> collected += page.toWebSearchSource() }
+    return mergeWebSearchSources(emptyList(), collected)
+}
+
+private fun JSONObject.toWebSearchSource(): WebSearchSource {
+    val url = stringOrNull("url")?.trim().orEmpty()
+    val title = stringOrNull("title").orEmpty().ifBlank { stringOrNull("site_name").orEmpty() }
+    return WebSearchSource(url = url, title = title)
+}
+
+private fun isHttpUrl(url: String): Boolean =
+    url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true)
 
 /** 从 OpenAI 兼容 baseUrl 推导模型列表地址；兼容用户填了完整 /chat/completions 的情况 */
 internal fun modelsUrl(baseUrl: String): String {

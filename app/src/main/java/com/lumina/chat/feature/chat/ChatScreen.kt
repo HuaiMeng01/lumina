@@ -5,6 +5,7 @@ import com.lumina.chat.core.i18n.localizedSessionTitle
 import com.lumina.chat.core.i18n.tr
 import android.app.Activity
 import android.content.ContextWrapper
+import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -312,6 +313,8 @@ fun ChatScreen(
         lastMessage?.id,
         lastMessage?.content?.length,
         lastMessage?.toolCalls,
+        lastMessage?.webSearchRunning,
+        lastMessage?.webSources,
         lastMessage?.status,
         showTyping,
         imeVisible,
@@ -378,6 +381,7 @@ fun ChatScreen(
                     }
                 },
                 isGenerating = isGenerating,
+                sendOnEnter = config.sendOnEnter,
                 onStop = { engine.stop(sessionId) },
                 placeholder = inputPlaceholder,
                 attachmentPath = pendingImagePath,
@@ -705,12 +709,14 @@ private fun MessageBubble(
     val isUser = message.role == MessageRole.User
     val canLongPressCopy = message.content.isNotBlank() && message.status != MessageStatus.STREAMING
     val hasToolCalls = message.toolCalls.isNotEmpty()
+    val hasWebSearch = message.webSearchUsed
     val isErrorOnly = !isUser &&
         message.status == MessageStatus.FAILED &&
         message.content.isBlank() &&
         message.imagePath == null &&
         !message.error.isNullOrBlank() &&
-        !hasToolCalls
+        !hasToolCalls &&
+        !hasWebSearch
     val bubbleColor = when {
         isUser -> colors.primary
         isErrorOnly -> colors.error.copy(alpha = 0.09f)
@@ -749,7 +755,7 @@ private fun MessageBubble(
                     .fillMaxWidth(LuminaTokens.Size.BubbleMaxWidthFraction),
                 horizontalAlignment = if (isUser) Alignment.End else Alignment.Start,
             ) {
-                if (message.content.isNotBlank() || message.imagePath != null || hasToolCalls ||
+                if (message.content.isNotBlank() || message.imagePath != null || hasToolCalls || hasWebSearch ||
                     (message.status == MessageStatus.FAILED && !message.error.isNullOrBlank())
                 ) {
                     Box(
@@ -784,8 +790,14 @@ private fun MessageBubble(
                             if (hasToolCalls) {
                                 ToolCallList(message.toolCalls)
                             }
-                            if (message.content.isNotBlank() || message.imagePath != null) {
+                            if (hasWebSearch) {
                                 if (hasToolCalls) {
+                                    Spacer(Modifier.size(LuminaTokens.Spacing.sm))
+                                }
+                                WebSearchSection(message)
+                            }
+                            if (message.content.isNotBlank() || message.imagePath != null) {
+                                if (hasToolCalls || hasWebSearch) {
                                     Spacer(Modifier.size(LuminaTokens.Spacing.md))
                                 }
                             }
@@ -810,7 +822,7 @@ private fun MessageBubble(
                                 }
                             }
                             if (message.status == MessageStatus.FAILED && !message.error.isNullOrBlank()) {
-                                if (message.content.isNotBlank() || message.imagePath != null || hasToolCalls) {
+                                if (message.content.isNotBlank() || message.imagePath != null || hasToolCalls || hasWebSearch) {
                                     Spacer(Modifier.size(LuminaTokens.Spacing.sm))
                                 }
                                 Row(
@@ -875,6 +887,60 @@ private fun AssistantFooter() {
             color = colors.onSurfaceVariantSummary,
             modifier = Modifier.padding(vertical = LuminaTokens.Spacing.xs),
         )
+    }
+}
+
+/** AI 气泡内的联网搜索区：显示搜索进度与可点击来源，跟随消息持久化 */
+@Composable
+private fun WebSearchSection(message: ChatMessage) {
+    val colors = MiuixTheme.colorScheme
+    val context = LocalContext.current
+    val statusText = when {
+        message.webSearchRunning -> tr("正在联网搜索…")
+        message.webSearchFailed && message.webSources.isEmpty() -> tr("联网搜索失败")
+        message.webSources.isEmpty() -> tr("已联网搜索")
+        else -> tr("已联网搜索 · %1\$d 个来源", message.webSources.size)
+    }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(LuminaTokens.Radius.chip))
+                .background(colors.primary.copy(alpha = 0.10f))
+                .padding(horizontal = LuminaTokens.Spacing.sm, vertical = LuminaTokens.Spacing.xs),
+        ) {
+            Text(
+                text = statusText,
+                style = MiuixTheme.textStyles.body2,
+                color = colors.primary,
+            )
+        }
+        if (message.webSources.isNotEmpty()) {
+            Spacer(Modifier.size(LuminaTokens.Spacing.sm))
+            Text(
+                text = tr("来源"),
+                style = MiuixTheme.textStyles.footnote2,
+                color = colors.onSurfaceVariantSummary,
+            )
+            Spacer(Modifier.size(LuminaTokens.Spacing.xs))
+            message.webSources.forEachIndexed { index, source ->
+                Text(
+                    text = "${index + 1}. ${source.displayTitle}",
+                    style = MiuixTheme.textStyles.body2,
+                    color = colors.primary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(LuminaTokens.Radius.chip))
+                        .clickable {
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(source.url)))
+                            }
+                        }
+                        .padding(vertical = 4.dp),
+                )
+            }
+        }
     }
 }
 

@@ -575,18 +575,23 @@ private fun ReleaseCard(
                 style = MiuixTheme.textStyles.title3,
                 color = colors.onSurface,
             )
-            if (VersionCompare.isBetaVersion(release.versionName)) {
-                Spacer(Modifier.width(LuminaTokens.Spacing.sm))
-                Text(
-                    text = tr("测试版"),
-                    style = MiuixTheme.textStyles.body2,
-                    color = colors.primary,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(colors.primary.copy(alpha = 0.12f))
-                        .padding(horizontal = LuminaTokens.Spacing.sm, vertical = 2.dp),
-                )
-            }
+            val isBeta = VersionCompare.isBetaVersion(release.versionName)
+            Spacer(Modifier.width(LuminaTokens.Spacing.sm))
+            Text(
+                text = if (isBeta) tr("测试版") else tr("正式版"),
+                style = MiuixTheme.textStyles.body2,
+                color = if (isBeta) colors.primary else colors.onSurfaceVariantSummary,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        if (isBeta) {
+                            colors.primary.copy(alpha = 0.12f)
+                        } else {
+                            colors.onSurfaceVariantSummary.copy(alpha = 0.10f)
+                        },
+                    )
+                    .padding(horizontal = LuminaTokens.Spacing.sm, vertical = 2.dp),
+            )
             Spacer(Modifier.weight(1f))
             if (date.isNotBlank()) {
                 Text(

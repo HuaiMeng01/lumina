@@ -9,6 +9,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.haooz.softglass.backdrop.GlassBackdrop
+import com.haooz.softglass.backdrop.backdrops.layerBackdrop as softLayerBackdrop
+import com.haooz.softglass.backdrop.backdrops.rememberLayerBackdrop as rememberSoftGlassBackdrop
 import com.lumina.chat.core.designsystem.theme.LocalLuminaGlassSpec
 import com.lumina.chat.core.designsystem.token.LuminaTokens
 import com.lumina.chat.core.designsystem.wallpaper.AmbientWallpaper
@@ -32,10 +35,12 @@ import top.yukonga.miuix.kmp.glass.GlassTopAppBar
  *
  * @param title 紧凑顶栏标题
  * @param titleAlpha 紧凑顶栏标题透明度（顶部为 0，滚动后淡入）
- * @param backdrop 页面采样背板
+ * @param backdrop Miuix 页面采样背板
  * @param isContentScrolled 内容是否已滚动到顶栏下方（控制顶栏模糊带显隐）
+ * @param softRecordKey 页面内容指纹（主题、列表数据变化时更新 SoftGlass 采样）
+ * @param softMustRecord 列表滚动等无指纹变化时强制重录 SoftGlass 采样
  * @param content 页面内容；传入的 [PaddingValues] 顶部为状态栏，底部已预留悬浮导航高度
- * @param overlay 采样层之上的悬浮层（玻璃搜索框等）
+ * @param overlay 采样层之上的悬浮层（玻璃搜索框等），接收 SoftGlass 采样背板
  */
 @Composable
 fun LuminaScrollHeaderPage(
@@ -45,9 +50,11 @@ fun LuminaScrollHeaderPage(
     isContentScrolled: Boolean,
     modifier: Modifier = Modifier,
     reserveBottomNav: Boolean = true,
+    softRecordKey: Any? = null,
+    softMustRecord: (() -> Boolean)? = null,
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
-    overlay: @Composable () -> Unit = {},
+    overlay: @Composable (GlassBackdrop) -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val insets = rememberInsets()
@@ -61,13 +68,19 @@ fun LuminaScrollHeaderPage(
         bottom = insets.navBottom + navReserve + LuminaTokens.Size.NavClearance,
     )
     val glassSpec = LocalLuminaGlassSpec.current
+    val softBackdrop = rememberSoftGlassBackdrop()
 
     Box(modifier.fillMaxSize()) {
         // ① 采样层：壁纸 + 页面内容，供悬浮玻璃与顶栏采样
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .layerBackdrop(backdrop),
+                .layerBackdrop(backdrop)
+                .softLayerBackdrop(
+                    backdrop = softBackdrop,
+                    recordKey = softRecordKey,
+                    mustRecord = softMustRecord,
+                ),
         ) {
             AmbientWallpaper(Modifier.matchParentSize())
             content(contentPadding)
@@ -96,6 +109,6 @@ fun LuminaScrollHeaderPage(
         )
 
         // ③ 悬浮玻璃控件（如搜索框）：位于顶栏之上，吸顶时不会被渐进模糊带遮挡
-        overlay()
+        overlay(softBackdrop)
     }
 }

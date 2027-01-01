@@ -39,6 +39,7 @@ val MaterialStyle.label: String
 @Immutable
 data class LuminaGlassSpec(
     val advanced: Boolean,
+    val isDark: Boolean,
     val materialStyle: MaterialStyle,
     val style: GlassStyle,
     val material: GlassMaterial,
@@ -91,6 +92,7 @@ fun buildLuminaGlassSpec(
     }
     return LuminaGlassSpec(
         advanced = advanced,
+        isDark = isDark,
         materialStyle = materialStyle,
         style = style,
         material = material,
@@ -101,6 +103,7 @@ fun buildLuminaGlassSpec(
 val LocalLuminaGlassSpec = staticCompositionLocalOf {
     LuminaGlassSpec(
         advanced = true,
+        isDark = false,
         materialStyle = MaterialStyle.SoftGlass,
         style = GlassStyles.CommonMediumRegularLowLight,
         material = GlassMaterials.PuredThinGlassLight,

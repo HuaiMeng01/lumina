@@ -10,6 +10,12 @@ import org.junit.Test
 class AiServiceConfigTest {
 
     @Test
+    fun sendOnEnterDefaultsToOff() {
+        assertFalse(AiConfig().sendOnEnter)
+        assertTrue(AiConfig(sendOnEnter = true).sendOnEnter)
+    }
+
+    @Test
     fun detectsMiMoByProviderOrOfficialBaseUrl() {
         val provider = AiConfig(
             provider = AiProvider.MiMo,
@@ -78,5 +84,56 @@ class AiServiceConfigTest {
         assertEquals("https://api.deepseek.com/v1/models", modelsUrl("https://api.deepseek.com/v1"))
         assertEquals("https://api.deepseek.com/v1/models", modelsUrl(" https://api.deepseek.com/v1/chat/completions/ "))
         assertEquals("http://127.0.0.1:8000/models", modelsUrl("http://127.0.0.1:8000/"))
+    }
+
+    @Test
+    fun webSearchDefaultsToOff() {
+        assertFalse(AiConfig().webSearchEnabled)
+        assertFalse(AiConfig().webSearchActive)
+    }
+
+    @Test
+    fun webSearchRequiresOfficialDeepSeekFlashAndEnabledToggle() {
+        val enabled = AiConfig(
+            provider = AiProvider.DeepSeek,
+            baseUrl = "https://api.deepseek.com/v1",
+            model = DEEPSEEK_WEB_SEARCH_MODEL,
+            apiKey = "sk-test",
+            webSearchEnabled = true,
+        )
+        assertTrue(enabled.supportsWebSearch)
+        assertTrue(enabled.isWebSearchModelCompatible)
+        assertTrue(enabled.webSearchActive)
+        assertTrue(resolveDeepSeekWebSearch(enabled, requested = true))
+        assertFalse(resolveDeepSeekWebSearch(enabled, requested = false))
+
+        assertFalse(resolveDeepSeekWebSearch(enabled.copy(webSearchEnabled = false), requested = true))
+        assertFalse(resolveDeepSeekWebSearch(enabled.copy(model = "deepseek-chat"), requested = true))
+        assertFalse(resolveDeepSeekWebSearch(enabled.copy(provider = AiProvider.Custom), requested = true))
+        assertFalse(resolveDeepSeekWebSearch(enabled.copy(baseUrl = "https://proxy.example.com/v1"), requested = true))
+        assertFalse(resolveDeepSeekWebSearch(enabled.copy(baseUrl = "http://api.deepseek.com/v1"), requested = true))
+    }
+
+    @Test
+    fun mergeWebSearchSourcesDeduplicatesByUrlAndFillsTitle() {
+        val merged = mergeWebSearchSources(
+            existing = listOf(
+                com.lumina.chat.data.model.WebSearchSource(url = "https://a.example/1", title = ""),
+                com.lumina.chat.data.model.WebSearchSource(url = "https://b.example/2", title = "B"),
+            ),
+            incoming = listOf(
+                com.lumina.chat.data.model.WebSearchSource(url = "https://a.example/1", title = "A 标题"),
+                com.lumina.chat.data.model.WebSearchSource(url = "https://b.example/2", title = "B2"),
+                com.lumina.chat.data.model.WebSearchSource(url = "https://c.example/3", title = "C"),
+            ),
+        )
+        assertEquals(
+            listOf(
+                com.lumina.chat.data.model.WebSearchSource(url = "https://a.example/1", title = "A 标题"),
+                com.lumina.chat.data.model.WebSearchSource(url = "https://b.example/2", title = "B"),
+                com.lumina.chat.data.model.WebSearchSource(url = "https://c.example/3", title = "C"),
+            ),
+            merged,
+        )
     }
 }

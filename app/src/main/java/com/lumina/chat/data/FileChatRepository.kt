@@ -11,6 +11,7 @@ import com.lumina.chat.data.model.RolePrompt
 import com.lumina.chat.data.model.SessionMemory
 import com.lumina.chat.data.model.ToolCallRecord
 import com.lumina.chat.data.model.ToolCallStatus
+import com.lumina.chat.data.model.WebSearchSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -181,9 +182,13 @@ class FileChatRepository(
         retryCount: Int,
         imagePath: String?,
         toolCalls: List<ToolCallRecord>,
+        webSearchUsed: Boolean,
+        webSearchRunning: Boolean,
+        webSearchFailed: Boolean,
+        webSources: List<WebSearchSource>,
     ): ChatMessage? {
         val allowEmpty = (role == MessageRole.Assistant &&
-            (status == MessageStatus.FAILED || toolCalls.isNotEmpty())) ||
+            (status == MessageStatus.FAILED || toolCalls.isNotEmpty() || webSearchUsed || webSearchRunning)) ||
             (role == MessageRole.User && imagePath != null)
         if (content.isBlank() && !allowEmpty) return null
         if (_sessions.value.none { it.id == sessionId }) return null
@@ -199,6 +204,10 @@ class FileChatRepository(
             retryCount = retryCount,
             imagePath = imagePath,
             toolCalls = toolCalls,
+            webSearchUsed = webSearchUsed,
+            webSearchRunning = webSearchRunning,
+            webSearchFailed = webSearchFailed,
+            webSources = webSources,
         )
         _messages.update { map ->
             map + (sessionId to (map[sessionId].orEmpty() + message))
@@ -553,6 +562,21 @@ class FileChatRepository(
             }
             put("toolCalls", array)
         }
+        if (webSearchUsed) put("webSearchUsed", true)
+        if (webSearchRunning) put("webSearchRunning", true)
+        if (webSearchFailed) put("webSearchFailed", true)
+        if (webSources.isNotEmpty()) {
+            val array = JSONArray()
+            webSources.forEach { source ->
+                array.put(
+                    JSONObject().apply {
+                        put("url", source.url)
+                        if (source.title.isNotBlank()) put("title", source.title)
+                    },
+                )
+            }
+            put("webSources", array)
+        }
     }
 
     private fun JSONObject.toMessage(id: String): ChatMessage {
@@ -586,6 +610,16 @@ class FileChatRepository(
                 )
             }
         }
+        val webSources = buildList {
+            val array = optJSONArray("webSources") ?: return@buildList
+            for (i in 0 until array.length()) {
+                val obj = array.optJSONObject(i) ?: continue
+                val url = obj.optString("url").trim()
+                if (url.isNotEmpty()) {
+                    add(WebSearchSource(url = url, title = obj.optString("title", "")))
+                }
+            }
+        }
         return ChatMessage(
             id = id,
             role = role,
@@ -598,6 +632,10 @@ class FileChatRepository(
             retryCount = optInt("retryCount", 0),
             imagePath = if (has("imagePath") && !isNull("imagePath")) getString("imagePath") else null,
             toolCalls = toolCalls,
+            webSearchUsed = optBoolean("webSearchUsed", false),
+            webSearchRunning = optBoolean("webSearchRunning", false),
+            webSearchFailed = optBoolean("webSearchFailed", false),
+            webSources = webSources,
         )
     }
 

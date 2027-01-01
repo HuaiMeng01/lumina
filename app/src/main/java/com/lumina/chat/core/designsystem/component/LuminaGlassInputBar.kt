@@ -11,13 +11,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.lumina.chat.core.designsystem.token.LuminaTokens
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
@@ -33,6 +41,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  *
  * - 左侧相册按钮选择照片，选中的照片以缩略图显示在输入框上方，可移除后再发送；
  * - 生成中右侧按钮切换为「停止」，点击调用 [onStop]；空闲时为发送键；
+ * - [sendOnEnter] 开启后回车直接发送，关闭时回车在输入框内换行；
  * - 必须放在 [GlassPage] 的 `bottomBar` 插槽（采样层之外），不要放进页面 content 里。
  */
 @Composable
@@ -44,6 +53,7 @@ fun LuminaGlassInputBar(
     modifier: Modifier = Modifier,
     placeholder: String = tr("给 Lumina 发消息…"),
     isGenerating: Boolean = false,
+    sendOnEnter: Boolean = false,
     onStop: () -> Unit = {},
     attachmentPath: String? = null,
     onPickPhoto: () -> Unit = {},
@@ -114,10 +124,28 @@ fun LuminaGlassInputBar(
                 GlassTextField(
                     value = value,
                     onValueChange = onValueChange,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .onPreviewKeyEvent { event ->
+                            val isEnter = event.key == Key.Enter || event.key == Key.NumPadEnter
+                            if (sendOnEnter && event.type == KeyEventType.KeyDown && isEnter) {
+                                if (canSend) onSend()
+                                true
+                            } else {
+                                false
+                            }
+                        },
                     label = placeholder,
                     useLabelAsPlaceholder = true,
                     maxLines = 5,
+                    keyboardOptions = KeyboardOptions(
+                        imeAction = if (sendOnEnter) ImeAction.Send else ImeAction.Default,
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onSend = {
+                            if (sendOnEnter && canSend) onSend()
+                        },
+                    ),
                 )
                 LuminaGlassIconButton(
                     onClick = {
